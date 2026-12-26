@@ -1,0 +1,10 @@
+name = "ethiocybersecurity-edge-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-26"
+workers_dev = true
+
+[vars]
+ORIGIN_API_URL = "https://api.ethiocybersecurity.et"
+CF_ACCESS_TEAM_DOMAIN = "https://your-team.cloudflareaccess.com"
+CF_ACCESS_POLICY_AUD = "replace-with-access-aud-tag"
+RATE_LIMIT_MAX_PER_MIN = "60"
