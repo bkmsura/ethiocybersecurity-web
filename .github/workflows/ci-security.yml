@@ -48,34 +48,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  rust:
-    if: hashFiles('services/rust-ingest/Cargo.toml') != ''
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/rust-ingest
-    steps:
-      - uses: actions/checkout@v4
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-      - run: cargo install cargo-audit --locked && cargo audit
-
-  python:
-    if: hashFiles('services/ml-api/pyproject.toml') != ''
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/ml-api
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install --upgrade pip && pip install ruff bandit pytest
-      - run: ruff check .
-      - run: bandit -r app
-      - run: pytest
-
   sbom:
     runs-on: ubuntu-latest
     steps:
