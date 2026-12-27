@@ -6,47 +6,7 @@
   <title>Ethiocybersecurity — Enterprise URL Threat Defense &amp; SOC Platform v5.0</title>
   <meta name="description" content="Enterprise URL Threat Defense, AI Cyber Intelligence, and SOC Operations Platform v5.0" />
   <meta name="theme-color" content="#020617" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#020617',
-            slatepanel: '#0f172a',
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    body { background-color: #020617; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #020617; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    .cyber-grid {
-      background-image:
-        linear-gradient(to right, rgba(34, 211, 238, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
-      background-size: 32px 32px;
-    }
-    .pulse-dot { animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-    @keyframes pulseRing {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(1.15); }
-    }
-    .gauge-ring { transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease; }
-    .bar-fill { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
-  </style>
+  <link rel="stylesheet" href="./prototype.css">
 </head>
 <body class="bg-[#020617] text-slate-200 min-h-screen flex flex-col cyber-grid selection:bg-emerald-500/30 selection:text-emerald-200">
 
@@ -83,19 +43,19 @@
         <button id="modeTogglePill" onclick="openApiModal()"
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition whitespace-nowrap">
           <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
-          <span id="modePillText">SIMULATED / DEMO</span>
+          <span id="modePillText">RULE PREVIEW</span>
         </button>
         <span id="swStatusBadge"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 whitespace-nowrap">
-          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-          IPS Policy: Auto-Enforce
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/25 whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          Rules: Not Applied
         </span>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 order-2 md:order-3">
         <button onclick="openApiModal()"
           class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-cyan-300 transition whitespace-nowrap">
-          API / ONNX
+          Backend Status
         </button>
         <button onclick="openShareModal()"
           class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-emerald-300 transition whitespace-nowrap hidden sm:inline-flex items-center gap-1">
@@ -205,27 +165,16 @@
   <div id="apiModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-[#0f172a] border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white">API / ONNX Inference Engine Configuration</h3>
+        <h3 class="text-sm font-bold text-white">Backend Integration Status</h3>
         <button onclick="closeModal('apiModal')" class="text-slate-400 hover:text-white text-lg">&times;</button>
       </div>
       <div class="p-5 space-y-4 text-xs">
-        <p class="text-slate-400 leading-relaxed">Switch between <strong class="text-amber-300">SIMULATED / DEMO</strong> and <strong class="text-emerald-400">LIVE / ONNX</strong> FastAPI backend.</p>
-        <div>
-          <label class="block text-slate-300 font-medium mb-1">FastAPI Base URL</label>
-          <input id="apiBaseUrlInput" type="url" placeholder="https://api.ethiocybersecurity.et/v5"
-            class="w-full bg-[#020617] border border-slate-700 focus:border-cyan-500 rounded-lg px-3 py-2 text-slate-200 font-mono outline-none" />
+        <p class="text-slate-300 leading-relaxed">This build analyzes URLs locally and displays illustrative dashboard, feed, and host-intelligence data. It is not connected to a threat-intelligence service or enforcement backend. Copying a rule does not install or activate it.</p>
+        <div class="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">
+          Review and adapt every rule for your environment before deploying it through your IDS/IPS, firewall, or DNS policy workflow.
         </div>
-        <div>
-          <label class="block text-slate-300 font-medium mb-1">X-API-Key Header</label>
-          <input id="apiKeyInput" type="password" placeholder="ecs_live_xxxxxxxxxxxxxxxx"
-            class="w-full bg-[#020617] border border-slate-700 focus:border-cyan-500 rounded-lg px-3 py-2 text-slate-200 font-mono outline-none" />
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button onclick="clearApiConfig()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">Reset to Demo Mode</button>
-          <div class="flex items-center gap-2">
-            <button onclick="closeModal('apiModal')" class="px-3 py-2 rounded-lg text-slate-400 hover:text-white transition">Cancel</button>
-            <button onclick="saveApiConfig()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold transition">Save &amp; Enable</button>
-          </div>
+        <div class="flex justify-end pt-1">
+          <button onclick="closeModal('apiModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">Close</button>
         </div>
       </div>
     </div>
@@ -325,8 +274,8 @@
       { id: 'analyst', name: 'Security analyst', badge: 'Security Analyst', summary: 'Deep XAI attribution, IOC triage, and IDS/IPS enforcement.', kpis: [
         { label: 'Flagged URLs', value: '1,248', delta: '+9.4%', color: 'rose' },
         { label: 'Latency', value: '18 ms', delta: 'ONNX/Heur', color: 'cyan' },
-        { label: 'Threat Feeds', value: '10 / 10', delta: 'Synced', color: 'emerald' },
-        { label: 'IPS Auto-Blocks', value: '2,891', delta: 'Active', color: 'amber' }
+        { label: 'Threat Feed Examples', value: '10', delta: 'Sample data', color: 'amber' },
+        { label: 'IPS Rule Previews', value: '—', delta: 'Not applied', color: 'amber' }
       ]},
       { id: 'soc', name: 'SOC operator', badge: 'SOC Operator', summary: '24/7 monitoring, incident response, and alert triage.', kpis: [
         { label: 'Alerts / hr', value: '412', delta: '6 Crit', color: 'rose' },
@@ -455,27 +404,40 @@
       };
     }
 
+    function ruleSid(host, action) {
+      let hash = 2166136261;
+      for (const char of `${action}:${host}`) {
+        hash ^= char.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+      }
+      return 1000000 + ((hash >>> 0) % 1000000);
+    }
+
     function buildIdsEnforcement(host, canonical, subtype, risk, isSafe) {
+      const action = isSafe ? 'ALLOW' : 'BLOCK';
+      const sid = ruleSid(host, action);
+      const message = isSafe
+        ? `ETHIOCYBER ALLOWED [${canonical}] Verified Host`
+        : `ETHIOCYBER BLOCKED [${subtype}] Risk ${risk}`;
       if (isSafe) {
         return {
           deviceState: 'ALLOWED',
-          policyEngine: 'IPS Allowlist / Bypass',
-          sid: 'ALLOW-10001',
+          policyEngine: 'Local heuristic — allow rule preview',
+          sid: `SID-${sid}`,
           ruleCategory: 'Verified Safe Traffic',
-          suricata: `pass http any any -> any any (msg:"ETHIOCYBER ALLOWED [${canonical}] Verified Host"; flow:established,to_server; content:"${host}"; http_host; sid:100001; rev:1;)`,
-          iptables: `iptables -A OUTPUT -d ${host} -j ACCEPT -m comment --comment "ECS_SAFE_ALLOWED"`,
-          rpz: `; ALLOWED — No RPZ sinkhole applied\n${host}.rpz.ethiocybersecurity.et  IN  PASSTHRU`
+          suricata: `pass http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; bsize:${host.length}; sid:${sid}; rev:1;)`,
+          iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_SAFE_ALLOWED" -j ACCEPT`,
+          rpz: `; Add this record to the configured RPZ zone to exempt this exact host\n${host} CNAME rpz-passthru.`
         };
       }
-      const sid = `500${Math.min(999, Math.max(100, risk))}01`;
       return {
         deviceState: 'BLOCKED',
-        policyEngine: 'IPS Inline Drop + Sinkhole',
+        policyEngine: 'Local heuristic — drop rule preview',
         sid: `SID-${sid}`,
         ruleCategory: `IPS Drop / ${subtype}`,
-        suricata: `drop http any any -> any any (msg:"ETHIOCYBER BLOCKED ${subtype} [${canonical}] Risk ${risk}"; flow:established,to_server; content:"${host}"; http_host; classtype:trojan-activity; sid:${sid}; rev:2;)`,
-        iptables: `iptables -A OUTPUT -d ${host} -j DROP -m comment --comment "ECS_${subtype}_BLOCKED_Risk${risk}"\nnft add rule inet filter output ip daddr ${host} counter drop`,
-        rpz: `${host}.rpz.ethiocybersecurity.et  IN  CNAME  .\n*.${host}.rpz.ethiocybersecurity.et  IN  CNAME  .`
+        suricata: `drop http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; bsize:${host.length}; classtype:trojan-activity; sid:${sid}; rev:1;)`,
+        iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_${subtype}_BLOCKED" -j DROP`,
+        rpz: `; Add this record to the configured RPZ zone to return NXDOMAIN for this exact host\n${host} CNAME .`
       };
     }
 
@@ -708,7 +670,7 @@
       return `
         <section class="bg-[#0f172a] border border-slate-800/90 rounded-2xl overflow-hidden shadow-xl">
           <div class="px-5 py-4 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 class="text-base font-bold text-white tracking-tight">Recent Live Scans &amp; Device Enforcement</h3>
+            <h3 class="text-base font-bold text-white tracking-tight">Recent URL Analysis Results</h3>
             <span class="text-xs text-slate-400">Click any row to inspect full forensics</span>
           </div>
           <div class="overflow-x-auto">
@@ -720,7 +682,7 @@
                   <th class="py-3 px-4">Classification</th>
                   <th class="py-3 px-4">Origin</th>
                   <th class="py-3 px-4">Risk</th>
-                  <th class="py-3 px-5">Device State</th>
+                  <th class="py-3 px-5">Rule Preview</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-800/60">
@@ -739,7 +701,7 @@
                       <td class="py-3.5 px-4 font-mono text-slate-100 whitespace-nowrap">${escapeHtml(row.host)}</td>
                       <td class="py-3.5 px-4 text-slate-200 font-medium whitespace-nowrap">${escapeHtml(row.classification)}</td>
                       <td class="py-3.5 px-4 font-mono text-slate-300 whitespace-nowrap">
-                        <span class="text-[10px] text-slate-400 mr-1">${row.origin}</span>${row.origin}
+                        ${escapeHtml(row.originInfo.region)}
                       </td>
                       <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">${row.risk}</td>
                       <td class="py-3.5 px-5 font-mono text-xs font-bold whitespace-nowrap ${
@@ -758,7 +720,7 @@
               <div class="lg:col-span-6 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold uppercase tracking-wider ${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-400' : 'text-rose-400'}">
-                    ${selectedScan.ids.deviceState === 'ALLOWED' ? 'Verified Safe — Real Origin & TLS Intel' : 'Blocked by IPS — Threat & Rule Attribution'}
+                    ${selectedScan.ids.deviceState === 'ALLOWED' ? 'Safe classification — local heuristic' : 'Threat classification — local heuristic'}
                   </span>
                   <span class="font-mono text-[11px] text-slate-400">${selectedScan.timestamp}</span>
                 </div>
@@ -769,15 +731,15 @@
                   <div><span class="text-slate-400 block text-[10px]">TLS / Registry</span><span class="text-slate-200">${escapeHtml(selectedScan.originInfo.tls)} &bull; ${escapeHtml(selectedScan.originInfo.registry)}</span></div>
                 </div>
                 <p class="text-[11px] text-slate-400">
-                  Policy Decision: <strong class="${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'}">${selectedScan.ids.policyEngine}</strong> (${selectedScan.ids.sid} &bull; ${selectedScan.ids.ruleCategory})
+                  Local analysis: <strong class="${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'}">${selectedScan.ids.policyEngine}</strong> (${selectedScan.ids.sid} &bull; ${selectedScan.ids.ruleCategory})
                 </p>
               </div>
               <div class="lg:col-span-6 flex flex-col justify-between bg-[#0f172a] border border-slate-800 rounded-xl p-3">
                 <div class="flex items-center justify-between mb-1.5">
-                  <span class="font-semibold text-slate-200">Active IDS / IPS Enforcement Rule</span>
-                  <button onclick="copyText(${JSON.stringify(selectedScan.ids.suricata)}, 'Enforcement rule copied!')" class="text-[11px] text-cyan-400 hover:underline">Copy Rule</button>
+                  <span class="font-semibold text-slate-200">${appState.activeIdsTab.toUpperCase()} Enforcement Rule Preview</span>
+                  <button onclick="copyText(${JSON.stringify(selectedScan.ids[appState.activeIdsTab])}, 'IDS/IPS rule copied!')" class="text-[11px] text-cyan-400 hover:underline">Copy Rule</button>
                 </div>
-                <pre class="bg-[#020617] border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono ${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(selectedScan.ids.suricata + '\n' + selectedScan.ids.iptables)}</pre>
+                <pre class="bg-[#020617] border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono ${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(selectedScan.ids[appState.activeIdsTab])}</pre>
               </div>
             </div>
           ` : ''}
@@ -793,6 +755,11 @@
       const isSafe = scan.ids.deviceState === 'ALLOWED';
       const riskColor = isSafe ? '#10b981' : scan.risk >= 75 ? '#f43f5e' : '#f59e0b';
       const idsRuleText = appState.activeIdsTab === 'iptables' ? scan.ids.iptables : appState.activeIdsTab === 'rpz' ? scan.ids.rpz : scan.ids.suricata;
+      const idsRuleNote = {
+        suricata: 'HTTP Host inspection only; HTTPS requires TLS inspection or a separate SNI rule.',
+        iptables: 'The hostname is resolved when this command is installed; update the rule when its IP addresses change.',
+        rpz: 'Add the record to your configured RPZ zone; this preview does not update DNS policy.'
+      }[appState.activeIdsTab];
 
       const kpiHtml = showRoleKpis ? `
         <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
@@ -806,6 +773,7 @@
             </div>
           `).join('')}
         </section>
+        <p class="text-[10px] text-slate-500">Dashboard metrics are illustrative sample values, not live operational telemetry.</p>
       ` : '';
 
       return `
@@ -818,19 +786,19 @@
             <div>
               <h2 class="text-base font-bold text-white flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 pulse-dot"></span>
-                Live 5-Class &amp; 8-Subtype URL Threat Scanner + Auto-IPS
+                URL Threat Analyzer &amp; Rule Preview
               </h2>
-              <p class="text-xs text-slate-400 mt-0.5">Safe hosts are automatically ALLOWED with real origin/TLS intel; threats are BLOCKED with IDS/IPS rules.</p>
+              <p class="text-xs text-slate-400 mt-0.5">Local heuristic analysis only. Generated rules are examples and are not installed or enforced.</p>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold ${isSafe ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/15 text-rose-300 border border-rose-500/40'}">
-              DEVICE STATE: ${scan.ids.deviceState}
+              PREVIEW VERDICT: ${scan.ids.deviceState}
             </span>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2.5">
             <input id="urlScanInput" type="text" value="${escapeHtml(scan.url)}" onkeydown="if(event.key==='Enter') runScanFromInput()"
               class="flex-1 bg-[#020617] border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm font-mono text-slate-100 outline-none" />
-            <button onclick="runScanFromInput()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold text-sm transition">Analyze &amp; Enforce</button>
+            <button onclick="runScanFromInput()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold text-sm transition">Analyze URL</button>
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
@@ -861,7 +829,8 @@
 
             <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="bg-[#020617] border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
-                <h3 class="font-bold text-slate-200">Real Origin &amp; Forensic Intel</h3>
+                <h3 class="font-bold text-slate-200">Host Intelligence Preview</h3>
+                <p class="text-[10px] text-amber-300">Illustrative values only; no DNS, TLS, or registry lookup is performed.</p>
                 <div class="flex justify-between py-1 border-b border-slate-800/70"><span class="text-slate-400">Hostname</span><span class="font-mono text-cyan-300 truncate max-w-[180px]">${escapeHtml(scan.host)}</span></div>
                 <div class="flex justify-between py-1 border-b border-slate-800/70"><span class="text-slate-400">Origin</span><span class="font-mono text-white">${escapeHtml(scan.originInfo.region)}</span></div>
                 <div class="flex justify-between py-1 border-b border-slate-800/70"><span class="text-slate-400">ASN</span><span class="font-mono text-slate-200">${escapeHtml(scan.originInfo.asn)}</span></div>
@@ -883,7 +852,8 @@
 
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
           <div class="xl:col-span-6 bg-[#0f172a] border border-slate-800 rounded-2xl p-4">
-            <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold text-white">10 Global Threat Feeds</h3><span class="text-[11px] text-emerald-400">10/10 Online</span></div>
+            <div class="flex items-center justify-between mb-1"><h3 class="text-sm font-bold text-white">Threat Feed Examples</h3><span class="text-[11px] text-amber-300">Sample data</span></div>
+            <p class="text-[10px] text-slate-500 mb-3">Feed names and IOC counts are illustrative; no external feeds are queried.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${scan.feedHits.map(f => `
                 <div class="bg-[#020617] border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
@@ -895,13 +865,13 @@
           </div>
           <div class="xl:col-span-6 bg-[#0f172a] border border-slate-800 rounded-2xl p-4 flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="text-sm font-bold text-white">IDS / IPS Enforcement Rule</h3>
+              <h3 class="text-sm font-bold text-white">IDS / IPS Enforcement Rule Preview</h3>
               <div class="flex items-center gap-1 bg-[#020617] p-1 rounded-lg border border-slate-800">
                 ${['suricata', 'iptables', 'rpz'].map(t => `<button onclick="switchIdsTab('${t}')" class="px-2 py-1 rounded text-[11px] ${appState.activeIdsTab === t ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400'}">${t}</button>`).join('')}
               </div>
             </div>
             <pre class="flex-1 bg-[#020617] border border-slate-800 rounded-xl p-3 text-[11px] font-mono ${isSafe ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(idsRuleText)}</pre>
-            <div class="flex justify-end mt-3"><button onclick="copyText(${JSON.stringify(idsRuleText)}, 'IDS/IPS rule copied!')" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">Copy Rule</button></div>
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mt-3 gap-2"><span class="text-[10px] text-amber-300">Preview only · not applied. ${idsRuleNote}</span><button onclick="copyText(${JSON.stringify(idsRuleText)}, 'IDS/IPS rule copied!')" class="self-end px-3.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">Copy Rule</button></div>
           </div>
         </section>
       `;
@@ -1034,14 +1004,18 @@
 
     function dismissAlertDrawer() { document.getElementById('alertDrawer').classList.add('translate-y-[140%]'); }
     function inspectDrawerScan() { dismissAlertDrawer(); selectModule('threat-detection', 'URL Scanner'); }
-    function openApiModal() { document.getElementById('apiBaseUrlInput').value = localStorage.getItem('ecs_api_url') || ''; document.getElementById('apiKeyInput').value = localStorage.getItem('ecs_api_key') || ''; document.getElementById('apiModal').classList.replace('hidden', 'flex'); }
-    function saveApiConfig() { const url = document.getElementById('apiBaseUrlInput').value.trim(); if (url) { localStorage.setItem('ecs_api_url', url); localStorage.setItem('ecs_api_key', document.getElementById('apiKeyInput').value.trim()); updateModeBadge(true); showToast('LIVE / ONNX saved'); } else clearApiConfig(); closeModal('apiModal'); }
-    function clearApiConfig() { localStorage.removeItem('ecs_api_url'); localStorage.removeItem('ecs_api_key'); updateModeBadge(false); showToast('Demo mode active'); closeModal('apiModal'); }
-    function updateModeBadge(isLive) { const pill = document.getElementById('modeTogglePill'); const txt = document.getElementById('modePillText'); pill.className = isLive ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 whitespace-nowrap' : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30 whitespace-nowrap'; txt.textContent = isLive ? 'LIVE / ONNX' : 'SIMULATED / DEMO'; }
+    function openApiModal() { document.getElementById('apiModal').classList.replace('hidden', 'flex'); }
     function openShareModal() { document.getElementById('shareLinkInput').value = window.location.href; document.getElementById('shareModal').classList.replace('hidden', 'flex'); }
     function openInstallModal() { document.getElementById('installModal').classList.replace('hidden', 'flex'); }
     function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
-    function copyText(text, msg) { navigator.clipboard?.writeText(text).catch(() => {}); showToast(msg || 'Copied!'); }
+    async function copyText(text, msg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(msg || 'Copied!');
+      } catch {
+        showToast('Copy failed. Check clipboard permissions.');
+      }
+    }
     function downloadFile(name, content, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href); showToast(`Downloaded ${name}`); }
     function downloadManifest() { downloadFile('manifest.json', JSON.stringify({ name: 'Ethiocybersecurity v5.0', short_name: 'Ethiocyber v5', display: 'standalone', background_color: '#020617', theme_color: '#020617' }, null, 2), 'application/json'); }
     function downloadServiceWorker() { downloadFile('sw.js', `const CACHE_NAME='ethiocyber-soc-v5';self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`, 'application/javascript'); }
@@ -1049,7 +1023,6 @@
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
     window.addEventListener('DOMContentLoaded', () => {
-      updateModeBadge(!!localStorage.getItem('ecs_api_url'));
       renderRoles();
       renderSidebar();
       seedInitialScans();
