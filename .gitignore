@@ -9,5 +9,7 @@ __pycache__/
 .venv/
 *.onnx.local
 coverage/
+apps/web/public/prototype.css
+apps/web/dist-preview/
 *.rar
 *.zip

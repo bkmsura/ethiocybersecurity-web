@@ -5,7 +5,7 @@ export function App() {
     <main className="app-shell">
       <iframe
         className="dashboard-frame"
-        src="/prototype.html"
+        src={`${import.meta.env.BASE_URL}prototype.html`}
         title="Ethiocybersecurity threat defense dashboard"
       />
     </main>

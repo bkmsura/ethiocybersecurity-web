@@ -1,7 +1,13 @@
-# Ethiocybersecurity web preview
+# Ethiocybersecurity web app
 
-The React/Vite app hosts the supplied dashboard prototype from
-`apps/web/public/prototype.html`.
+The React/Vite app hosts the dashboard prototype from
+`apps/web/public/prototype.html`. The public GitHub Pages site is
+https://bkmsura.github.io/ethiocybersecurity-web/.
+
+On a supported browser, open the public site over HTTPS and choose **Install
+app** (or **Add to Home Screen**) to install it. The app includes a web
+manifest, app icons, and a service worker for offline access to cached pages
+and assets. Features that require a live API need an API server configured.
 
 ## Run locally
 
@@ -11,16 +17,15 @@ npm ci
 npm run dev
 ```
 
-## Deploy to Cloudflare Pages
+The dashboard styling is compiled locally as part of the dev/build commands, so
+the preview does not need a runtime Tailwind CDN or remote fonts.
 
-Create a Pages project named `ethiocybersecurity-web` with `main` as its
-production branch. Add these repository Actions secrets:
+To create a portable static preview bundle, run `npm run build:preview` from
+`apps/web`. The resulting `dist-preview` folder can be extracted anywhere and
+served with a static web server.
 
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
+## Deploy to GitHub Pages
 
-Pushing to `main` builds the web app and deploys it to Pages. If either secret
-is missing, the workflow builds the app and skips deployment with a warning.
-
-The Edge Proxy Worker is not deployed by this workflow because its source entry
-point (`apps/edge-proxy/src/index.ts`) is not included in the supplied project.
+The `Deploy web app to GitHub Pages` workflow builds the app and deploys it
+when changes are pushed to `main`. It can also be started manually from the
+repository's Actions tab. The Pages site is configured to be public.

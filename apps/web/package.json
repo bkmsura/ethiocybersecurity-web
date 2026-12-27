@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "npm run build:prototype-css",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --max-warnings 0",
     "test": "vitest run",
-    "build": "npm run typecheck && vite build",
+    "build:prototype-css": "tailwindcss --config tailwind.config.cjs --input src/prototype.css --output public/prototype.css --minify",
+    "build": "npm run typecheck && npm run build:prototype-css && vite build",
+    "build:preview": "npm run typecheck && npm run build:prototype-css && vite build --base=./ --outDir dist-preview",
     "preview": "vite preview"
   },
   "dependencies": {
