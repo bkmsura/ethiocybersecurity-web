@@ -11,17 +11,22 @@ and assets. Features that require a live API need an API server configured.
 
 ## Platform roadmap and current capabilities
 
-The dashboard's **International Roadmap** section describes recommended
-standards, an independently hosted API architecture, and possible open-source
+The dashboard's **International Roadmap** section describes a staged
+threat-detection and protection plan, recommended standards, URL-analysis and
+model evaluation safeguards, candidate intelligence sources, and open-source
 integrations. These are planning references, not claims of certification,
 production deployment, or live integrations. The GitHub Pages deployment is
-static and cannot host Laravel, FastAPI, PostgreSQL, Redis, or persistent
-security services.
+static and cannot host FastAPI, PostgreSQL, Redis, or persistent security
+services.
 
 URL analysis, sample dashboards, and generated IDS/IPS rules in the current
 prototype are illustrative and are not connected to a production threat
 intelligence, SOC, or enforcement service. A copied rule is not installed or
 applied. Label and verify capabilities before presenting them as operational.
+The roadmap's sample IOC is fictional; its provider links are references only.
+Any future URL-fetching service must use isolated workers and strict SSRF
+protections, and consequential blocking actions require an authorized policy
+workflow.
 
 ## Run locally
 

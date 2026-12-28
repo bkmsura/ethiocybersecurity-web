@@ -1022,11 +1022,17 @@
         ['Application security', 'OWASP ASVS 5.0 (Level 2 target; risk-based Level 3 controls)', 'https://owasp.org/www-project-application-security-verification-standard/'],
         ['Cybersecurity program', 'NIST Cybersecurity Framework 2.0', 'https://www.nist.gov/cyberframework'],
         ['Security and privacy controls', 'NIST SP 800-53 Rev. 5', 'https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final'],
+        ['AI risk governance', 'NIST AI Risk Management Framework', 'https://www.nist.gov/itl/ai-risk-management-framework'],
         ['Information security management', 'ISO/IEC 27001 and ISO/IEC 27002', 'https://www.iso.org/isoiec-27001-information-security.html'],
         ['Privacy management', 'ISO/IEC 27701', 'https://www.iso.org/standard/85819.html'],
+        ['AI management systems', 'ISO/IEC 42001', 'https://www.iso.org/standard/81230.html'],
+        ['API security', 'OWASP API Security Top 10', 'https://owasp.org/www-project-api-security/'],
         ['Accessible user experience', 'WCAG 2.2 AA target', 'https://www.w3.org/TR/WCAG22/'],
         ['Operational safeguards', 'CIS Critical Security Controls v8', 'https://www.cisecurity.org/controls/v8'],
         ['Threat techniques', 'MITRE ATT&CK', 'https://attack.mitre.org/'],
+        ['AI threat techniques', 'MITRE ATLAS', 'https://atlas.mitre.org/'],
+        ['Portable detection rules', 'Sigma', 'https://github.com/SigmaHQ/sigma'],
+        ['Identity and access', 'Zero Trust Architecture · NIST SP 800-207', 'https://csrc.nist.gov/pubs/sp/800/207/final'],
         ['Threat intelligence exchange', 'STIX 2.1 / TAXII 2.1', 'https://oasis-open.github.io/cti-documentation/']
       ];
       const integrations = [
@@ -1038,13 +1044,61 @@
         ['YARA', 'Rule-based file classification', 'https://github.com/VirusTotal/yara'],
         ['OWASP ZAP', 'Authorized web-application testing', 'https://github.com/zaproxy/zaproxy']
       ];
+      const intelligenceSources = [
+        ['URLhaus', 'Malware-distribution URLs', 'https://urlhaus.abuse.ch/api/'],
+        ['PhishTank', 'Community-verified phishing reports', 'https://phishtank.org/'],
+        ['OpenPhish', 'Phishing intelligence feeds', 'https://openphish.com/'],
+        ['ThreatFox', 'Malware-related indicators and families', 'https://threatfox.abuse.ch/api/'],
+        ['MalwareBazaar', 'Malware sample and hash intelligence', 'https://bazaar.abuse.ch/api/'],
+        ['urlscan.io', 'Submitted site scans and relationships', 'https://urlscan.io/docs/api/'],
+        ['Google Safe Browsing', 'Client URL reputation checks', 'https://developers.google.com/safe-browsing/'],
+        ['VirusTotal', 'Multi-engine reputation and enrichment', 'https://docs.virustotal.com/reference/overview'],
+        ['MISP', 'IOC correlation and sharing platform', 'https://github.com/MISP/MISP'],
+        ['OpenCTI', 'Threat knowledge graph and STIX workflows', 'https://github.com/OpenCTI-Platform/opencti'],
+        ['NIST NVD / CISA KEV', 'Vulnerability and known-exploited context', 'https://nvd.nist.gov/']
+      ];
+      const analysisLayers = [
+        ['URL structure', 'Length, path depth, query complexity, character ratios, entropy, and unusual encodings.'],
+        ['Domain intelligence', 'Registered-domain context, age, registrar, TLD, subdomain depth, and reputation—when licensed data is available.'],
+        ['DNS evidence', 'A/AAAA, MX, NS, TXT, CNAME, TTL, and IP/ASN context from a controlled resolver.'],
+        ['TLS and HTTP', 'Certificate validity and issuer, response status, headers, content type, and bounded redirect metadata.'],
+        ['Page behavior', 'Forms, external scripts, iframes, and download indicators—only in an isolated, authorized sandbox.'],
+        ['Phishing signals', 'Brand similarity, confusable characters, typosquatting, and credential-collection indicators.'],
+        ['Threat intelligence', 'Source-attributed matches, verification state, confidence, first/last seen, and freshness.'],
+        ['Model assessment', 'Versioned class probabilities, calibrated confidence, ensemble agreement, uncertainty, and evidence-based explanation.']
+      ];
+      const platformModules = [
+        ['01', 'AI Security Operations Center', 'Security events, alert prioritization, and service health; no live SOC feed is connected today.'],
+        ['02', 'Real-Time URL Scanner', 'Single, bulk, batch, and API analysis after a protected backend exists; current URL analysis is a local demo.'],
+        ['03', 'Threat Classification', 'Five threat classes, severity, calibrated confidence, explanations, and an Unknown / Needs Investigation outcome.'],
+        ['04', 'Threat Intelligence Center', 'Normalized, attributed IOC search and feed status; no external feeds are currently queried.'],
+        ['05', 'Domain Investigation', 'Controlled DNS, certificate, hosting, reputation, and redirect evidence collection.'],
+        ['06', 'AI Phishing Detection', 'Brand impersonation, homoglyph, typosquatting, and credential-page analysis.'],
+        ['07', 'Malware URL Intelligence', 'URL-to-payload and campaign correlation without serving or downloading malware to users.'],
+        ['08', 'CyberAI Analyst', 'Evidence-grounded summaries and reports; assistant cannot make unreviewed blocking decisions.'],
+        ['09', 'Threat Protection', 'Policy-controlled DNS, IDS/IPS, gateway, and browser integrations with approvals and rollback.'],
+        ['10', 'Network Monitoring', 'Authorized DNS/proxy/IDS telemetry and asset correlation.'],
+        ['11', 'Incident Response', 'Persisted cases, evidence, assignments, escalation, and remediation history.'],
+        ['12', 'Threat Hunting', 'Searchable indicators, campaigns, and MITRE ATT&CK mappings.'],
+        ['13', 'Security Analytics', 'Historical trends, latency, false positives, model quality, and exportable reports.'],
+        ['14', 'Organization Management', 'Tenant isolation, roles, MFA/SSO, policy management, and audit trails.'],
+        ['15', 'AI Model Operations', 'Versioned models, leakage-resistant evaluation, drift monitoring, and controlled releases.']
+      ];
+      const modelReferences = [
+        ['FastAPI', 'Python API and inference service', 'https://github.com/fastapi/fastapi'],
+        ['LightGBM', 'Gradient-boosted feature baseline', 'https://github.com/microsoft/LightGBM'],
+        ['XGBoost', 'Gradient-boosted comparison model', 'https://github.com/dmlc/xgboost'],
+        ['ONNX Runtime', 'Portable optimized model inference', 'https://github.com/microsoft/onnxruntime'],
+        ['PyTorch', 'Neural model training and evaluation', 'https://github.com/pytorch/pytorch'],
+        ['LangGraph', 'Optional controlled investigation workflow', 'https://github.com/langchain-ai/langgraph']
+      ];
       const phases = [
-        ['01', 'Secure foundation', 'Threat-model the application; define ASVS verification requirements, privacy and retention rules, accessibility goals, CI checks, and a tested release process.'],
-        ['02', 'Identity and core services', 'Deploy an independently hosted API, PostgreSQL, secure identity, MFA, organization-scoped RBAC, rate limits, and auditable administration. GitHub Pages remains static-only.'],
-        ['03', 'Verified URL analysis', 'Document and evaluate the ML API; add safe enrichment, evidence-based explanations, uncertainty handling, scan history, and privacy-conscious reports.'],
-        ['04', 'Analyst operations', 'Build persisted alerts, investigations, assignment, timelines, and incident workflows before presenting SOC metrics as live.'],
-        ['05', 'Interoperability and coverage', 'Integrate selected threat-intelligence and monitoring projects through authenticated, licensed, monitored APIs; add vulnerability and asset workflows.'],
-        ['06', 'Assurance and launch', 'Test recovery, performance, accessibility, threat controls, and security; publish evidence, limitations, incident contacts, and independently reviewed results.']
+        ['01', 'Secure foundation', 'Refactor the prototype into maintainable React components; threat-model the app; define ASVS verification, privacy and retention, accessibility, CI security checks, and release evidence.'],
+        ['02', 'API, identity, and records', 'Deploy FastAPI, PostgreSQL, Redis, OIDC/MFA, organization-level authorization, rate limits, OpenAPI contracts, and audit events on separately secured hosting.'],
+        ['03', 'Threat-intelligence ingestion', 'Review provider terms and quotas; implement scheduled ingestion, normalization, deduplication, source attribution, expiry, health monitoring, and STIX/TAXII exchange.'],
+        ['04', 'Validated URL analysis', 'Establish a leakage-resistant dataset and baselines; evaluate five classes, calibration, uncertainty, unseen-domain performance, explanations, and bounded enrichment.'],
+        ['05', 'Analyst workflows and protection', 'Persist cases and evidence; add human approvals, monitoring-only rollout, allowlists, expiration, signed distribution, rollback, and authorized integrations.'],
+        ['06', 'Enterprise assurance', 'Test restore, accessibility, performance, privacy, security, and resilience; publish actual control evidence and limitations before production claims.']
       ];
       return `
         <section class="space-y-5">
@@ -1079,15 +1133,110 @@
             </div>
           </section>
 
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Platform scope</p>
+            <h3 class="mt-1 text-lg font-bold text-white">Five connected capabilities, delivered with evidence</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2 mt-4">
+              ${[
+                ['01', 'Detect', 'Analyze URL structure, reputation, and authorized telemetry.'],
+                ['02', 'Classify', 'Return category, severity, confidence, evidence, and uncertainty.'],
+                ['03', 'Investigate', 'Correlate source-attributed intelligence and bounded domain evidence.'],
+                ['04', 'Protect', 'Apply approved DNS, network, proxy, or browser policy with rollback.'],
+                ['05', 'Improve', 'Evaluate models and explain evidence; AI assistants do not decide enforcement.']
+              ].map(([number, title, description]) => `<article class="bg-[#020617] border border-slate-800 rounded-xl p-4"><span class="text-[10px] font-mono font-bold text-cyan-300">${number}</span><h4 class="mt-1 text-sm font-bold text-white">${title}</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">${description}</p></article>`).join('')}
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">URL analysis design</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Independent signals; explicit uncertainty</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">A blacklist match is only one signal. Show the evidence available for each scan; missing DNS, TLS, reputation, or behavioral data is unknown—not proof of safety.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+                ${analysisLayers.map(([title, description]) => `<div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="text-[11px] font-bold text-slate-200">${title}</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-500">${description}</p></div>`).join('')}
+              </div>
+              <div class="mt-4 rounded-lg border border-rose-500/25 bg-rose-500/5 p-3 text-[10px] leading-relaxed text-rose-200"><strong>SSRF boundary:</strong> Never let a public scan trigger unrestricted server-side requests. Isolate crawling; validate DNS and every destination/redirect; deny loopback, private, link-local, and cloud metadata ranges; enforce egress allowlists, response limits, and timeouts. Do not fetch pages from this static demo.</div>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">AI detection and model quality</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Research candidates—not claimed performance</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Compare a lexical/metadata gradient-boosting baseline with lightweight character CNN and compact Transformer models. Consider gated ensemble fusion only after leakage-resistant evaluation; do not ship illustrative weights or unvalidated probabilities.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 text-[10px]">
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Proposed labels and severity</h4><p class="mt-1 leading-relaxed text-slate-400">Safe / Benign (informational) · Phishing (high/critical) · Malware (critical) · Spam (medium) · Defacement (high). Add <strong class="text-amber-300">Unknown / Needs Investigation</strong> outside the classifier when evidence is weak, conflicting, or out of distribution. Severity is a policy mapping to validate, not a model score.</p></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Validate before use</h4><p class="mt-1 leading-relaxed text-slate-400">Split by registered domain and time; deduplicate exact/canonical URLs; audit template leakage; report per-class precision/recall, macro-F1, PR-AUC, MCC, calibration, false-positive rate, latency, and unseen-domain results.</p></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Explain and monitor</h4><p class="mt-1 leading-relaxed text-slate-400">Version datasets/models; calibrate probabilities; monitor drift and out-of-distribution inputs; use feature explanations where supported. Do not infer safety from HTTPS or model confidence alone.</p></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">CyberAI analyst</h4><p class="mt-1 leading-relaxed text-slate-400">An optional LLM can summarize verified evidence and draft reports. Restrict its tools, treat submitted content as untrusted, log actions, and require authorized human approval for blocking.</p></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Separate risk from probability</h4><p class="mt-1 leading-relaxed text-slate-400">A future explainable policy score can combine independent evidence; it must not masquerade as calibrated model probability. Candidate bands (0–19 low, 20–39 guarded, 40–69 suspicious, 70–89 high, 90–100 critical) require empirical calibration and policy approval; missing signals never count as safe.</p></div>
+              </div>
+              <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                ${modelReferences.map(([name, purpose, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="bg-[#020617] border border-slate-800 rounded-lg p-3 hover:border-cyan-500/40"><span class="block text-[10px] font-bold text-slate-200">${name} ↗</span><span class="block mt-1 text-[9px] text-slate-500">${purpose}</span></a>`).join('')}
+              </div>
+            </article>
+          </section>
+
+          <details class="group bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded">
+              <span><span class="block text-[10px] font-bold uppercase tracking-wider text-cyan-400">Threat-intelligence ecosystem</span><span class="block mt-1 text-lg font-bold text-white">Potential sources and project repositories</span></span>
+              <span class="text-xs font-semibold text-cyan-300 group-open:hidden">Show sources +</span><span class="hidden text-xs font-semibold text-cyan-300 group-open:inline">Hide sources −</span>
+            </summary>
+            <p class="mt-3 text-[11px] leading-relaxed text-slate-400">These links identify candidate data sources or projects, not connected feeds. Their indicator types differ: for example, MalwareBazaar is sample-focused, ThreatFox covers malware IoCs, and VirusTotal is a reputation/enrichment service. Check current API terms, authentication, rate limits, license, attribution, privacy, and redistribution before each integration.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-4">
+              ${intelligenceSources.map(([name, purpose, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="bg-[#020617] border border-slate-800 rounded-lg p-3 hover:border-cyan-500/40"><span class="block text-xs font-bold text-slate-200">${name} ↗</span><span class="block mt-1 text-[10px] text-slate-500">${purpose}</span></a>`).join('')}
+            </div>
+            <div class="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-3">
+              <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="text-[11px] font-bold text-white">Normalized indicator record</h4><pre class="mt-2 overflow-auto text-[10px] leading-relaxed font-mono text-cyan-200 whitespace-pre">{
+  "indicator_id": "IOC-EXAMPLE-0001",
+  "indicator_type": "url",
+  "indicator_value": "example.invalid/path",
+  "threat_type": "phishing",
+  "source": "Example source",
+  "first_seen": "2026-12-28T00:00:00Z",
+  "last_seen": "2026-12-28T00:00:00Z",
+  "confidence": 95,
+  "verification_status": "example",
+  "active_status": false,
+  "tags": ["illustrative"],
+  "reference": "source-record-reference"
+}</pre><p class="mt-2 text-[9px] text-amber-300">Schema illustration only; this is not a real indicator or feed record.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="text-[11px] font-bold text-white">Ingestion safeguards</h4><ul class="mt-2 space-y-1 text-[10px] leading-relaxed text-slate-400"><li>Normalize and deduplicate, preserving source and raw-record provenance.</li><li>Store first/last-seen, verification, confidence, expiry, and integrity fingerprints.</li><li>Schedule updates according to provider quotas; alert on stale feeds and failed syncs.</li><li>Keep raw source data distinct from normalized indicators; do not assume every IoC is blockable.</li><li>Use STIX/TAXII where supported; record terms, retention, and sharing restrictions.</li></ul></div>
+            </div>
+          </details>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Protection policy</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Monitor first; gate consequential actions</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">A model score or generated explanation alone must never trigger automatic blocking. A verified, current threat match can become a policy signal; require configured authorization and retain an emergency rollback.</p>
+              <div class="mt-4 space-y-2 text-[10px]">
+                ${[
+                  ['Verified active threat match', 'Policy-controlled block or analyst approval; preserve source and expiry.'],
+                  ['Independent high-confidence evidence', 'Escalate or quarantine for review; do not silently enforce.'],
+                  ['High model risk, no reputation evidence', 'Investigate and warn; no automatic block.'],
+                  ['Uncertain, stale, or conflicting evidence', 'Return Unknown / Needs Investigation and open a review path.'],
+                  ['Sufficient benign evidence', 'Allow only under configured policy; keep monitoring and report missing signals.']
+                ].map(([condition, response]) => `<div class="grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-1 bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-slate-200">${condition}</strong><span class="text-slate-400">${response}</span></div>`).join('')}
+              </div>
+              <p class="mt-3 text-[10px] text-slate-500">Future controls: allowlists, temporary blocks, revalidation/expiry, signed distribution, approval trails, false-positive reporting, rollback, and monitoring-only rollout.</p>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Planned product areas</p>
+              <h3 class="mt-1 text-lg font-bold text-white">15 modules · staged, not falsely marked live</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">The dashboard is a prototype. URL analysis is a local heuristic demonstration; the following are planned product capabilities unless explicitly stated otherwise.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+                ${platformModules.map(([number, title, description]) => `<article class="bg-[#020617] border border-slate-800 rounded-lg p-3"><div class="flex items-start justify-between gap-2"><h4 class="text-[10px] font-bold text-slate-200"><span class="font-mono text-cyan-300">${number}</span> · ${title}</h4><span class="shrink-0 text-[8px] uppercase tracking-wide text-amber-300">Planned</span></div><p class="mt-1 text-[9px] leading-relaxed text-slate-500">${description}</p></article>`).join('')}
+              </div>
+            </article>
+          </section>
+
           <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
               <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Target architecture</p><h3 class="mt-1 text-lg font-bold text-white">Keep services focused and independently secured</h3>
               <div class="mt-4 space-y-2 text-[11px]">
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Web client</strong><span class="text-slate-400"> · Existing React, Vite, TypeScript, Tailwind and PWA; static delivery on GitHub Pages.</span></div>
-                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Business API</strong><span class="text-slate-400"> · Proposed Laravel service for organizations, workflows, authorization and audit events.</span></div>
-                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">ML API</strong><span class="text-slate-400"> · Evolve the existing Python service for isolated inference, validation and explainable results.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Primary API</strong><span class="text-slate-400"> · FastAPI for inference, threat data, and platform APIs. Add Laravel only if a separate PHP institutional application is needed—not as a duplicate backend.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Detection services</strong><span class="text-slate-400"> · Existing Python service is a starting point, not yet a production ML engine. Isolate inference, enrichment, and sandbox workers.</span></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Data and identity</strong><span class="text-slate-400"> · PostgreSQL, Redis queues, and Keycloak or equivalent SSO/MFA; deploy outside Pages.</span></div>
-                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Contracts and delivery</strong><span class="text-slate-400"> · OpenAPI, least-privilege service access, monitored integrations, backup/restore drills, and security checks in CI.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Search and operations</strong><span class="text-slate-400"> · Add OpenSearch only when search volume needs it; Docker, OpenAPI, monitored services, backup/restore drills, and security checks in CI.</span></div>
               </div>
               <p class="mt-3 text-[10px] text-amber-300">Recommended architecture only; these production services are not configured by this static site.</p>
             </article>
