@@ -9,6 +9,20 @@ app** (or **Add to Home Screen**) to install it. The app includes a web
 manifest, app icons, and a service worker for offline access to cached pages
 and assets. Features that require a live API need an API server configured.
 
+## Platform roadmap and current capabilities
+
+The dashboard's **International Roadmap** section describes recommended
+standards, an independently hosted API architecture, and possible open-source
+integrations. These are planning references, not claims of certification,
+production deployment, or live integrations. The GitHub Pages deployment is
+static and cannot host Laravel, FastAPI, PostgreSQL, Redis, or persistent
+security services.
+
+URL analysis, sample dashboards, and generated IDS/IPS rules in the current
+prototype are illustrative and are not connected to a production threat
+intelligence, SOC, or enforcement service. A copied rule is not installed or
+applied. Label and verify capabilities before presenting them as operational.
+
 ## Run locally
 
 ```sh

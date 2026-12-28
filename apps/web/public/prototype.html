@@ -43,12 +43,12 @@
         <button id="modeTogglePill" onclick="openApiModal()"
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition whitespace-nowrap">
           <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
-          <span id="modePillText">RULE PREVIEW</span>
+          <span id="modePillText">PREVIEW ONLY</span>
         </button>
         <span id="swStatusBadge"
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/25 whitespace-nowrap">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-          Rules: Not Applied
+          NOT APPLIED
         </span>
       </div>
 
@@ -139,7 +139,7 @@
       <div class="px-4 py-2.5 bg-rose-500/15 border-b border-rose-500/30 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-rose-500 pulse-dot"></span>
-          <span class="text-xs font-bold text-rose-300 uppercase tracking-wide">IPS AUTO-BLOCK ENFORCED</span>
+          <span class="text-xs font-bold text-rose-300 uppercase tracking-wide">SAMPLE ALERT · NO ACTION TAKEN</span>
         </div>
         <button onclick="dismissAlertDrawer()" class="text-slate-400 hover:text-white text-sm leading-none">&times;</button>
       </div>
@@ -151,7 +151,7 @@
           <span id="drawerTime"></span>
         </div>
         <div class="flex items-center gap-2 pt-1">
-          <button onclick="inspectDrawerScan()" class="flex-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Inspect IDS/IPS Rule</button>
+          <button onclick="inspectDrawerScan()" class="flex-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Inspect Rule Preview</button>
           <button onclick="dismissAlertDrawer()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">Dismiss</button>
         </div>
       </div>
@@ -305,6 +305,7 @@
 
     const MODULES = [
       { id: 'home', label: 'Home', subs: ['Overview'] },
+      { id: 'platform-roadmap', label: 'International Roadmap', subs: ['Strategy & Standards'] },
       { id: 'security-solutions', label: 'Security Solutions', subs: ['Web Protection', 'Phishing Protection', 'Malware Protection', 'Enterprise Security'] },
       { id: 'threat-detection', label: 'Threat Detection', subs: ['URL Scanner', 'IP Checker', 'Domain Checker', 'File Analyzer'] },
       { id: 'ai-cyber-intelligence', label: 'AI Cyber Intelligence', subs: ['AI Classification', 'Explainable AI', 'Threat Prediction'] },
@@ -425,7 +426,7 @@
           policyEngine: 'Local heuristic — allow rule preview',
           sid: `SID-${sid}`,
           ruleCategory: 'Verified Safe Traffic',
-          suricata: `pass http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; bsize:${host.length}; sid:${sid}; rev:1;)`,
+          suricata: `pass http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; nocase; bsize:${host.length}; sid:${sid}; rev:1;)`,
           iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_SAFE_ALLOWED" -j ACCEPT`,
           rpz: `; Add this record to the configured RPZ zone to exempt this exact host\n${host} CNAME rpz-passthru.`
         };
@@ -435,7 +436,7 @@
         policyEngine: 'Local heuristic — drop rule preview',
         sid: `SID-${sid}`,
         ruleCategory: `IPS Drop / ${subtype}`,
-        suricata: `drop http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; bsize:${host.length}; classtype:trojan-activity; sid:${sid}; rev:1;)`,
+        suricata: `drop http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; nocase; bsize:${host.length}; classtype:trojan-activity; sid:${sid}; rev:1;)`,
         iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_${subtype}_BLOCKED" -j DROP`,
         rpz: `; Add this record to the configured RPZ zone to return NXDOMAIN for this exact host\n${host} CNAME .`
       };
@@ -663,6 +664,10 @@
         container.innerHTML = renderAboutContactWorkspace(moduleId);
         return;
       }
+      if (moduleId === 'platform-roadmap') {
+        container.innerHTML = renderPlatformRoadmapWorkspace();
+        return;
+      }
       container.innerHTML = renderModuleWorkspace(moduleId, subItem);
     }
 
@@ -736,8 +741,8 @@
               </div>
               <div class="lg:col-span-6 flex flex-col justify-between bg-[#0f172a] border border-slate-800 rounded-xl p-3">
                 <div class="flex items-center justify-between mb-1.5">
-                  <span class="font-semibold text-slate-200">${appState.activeIdsTab.toUpperCase()} Enforcement Rule Preview</span>
-                  <button onclick="copyText(${JSON.stringify(selectedScan.ids[appState.activeIdsTab])}, 'IDS/IPS rule copied!')" class="text-[11px] text-cyan-400 hover:underline">Copy Rule</button>
+                  <span class="font-semibold text-slate-200">${appState.activeIdsTab.toUpperCase()} Rule Preview</span>
+                  <button onclick="copyActiveIdsRule()" class="text-[11px] text-cyan-400 hover:underline">Copy ${appState.activeIdsTab.toUpperCase()} Rule</button>
                 </div>
                 <pre class="bg-[#020617] border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono ${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(selectedScan.ids[appState.activeIdsTab])}</pre>
               </div>
@@ -754,14 +759,46 @@
       const offset = circumference - (scan.risk / 100) * circumference;
       const isSafe = scan.ids.deviceState === 'ALLOWED';
       const riskColor = isSafe ? '#10b981' : scan.risk >= 75 ? '#f43f5e' : '#f59e0b';
-      const idsRuleText = appState.activeIdsTab === 'iptables' ? scan.ids.iptables : appState.activeIdsTab === 'rpz' ? scan.ids.rpz : scan.ids.suricata;
-      const idsRuleNote = {
-        suricata: 'HTTP Host inspection only; HTTPS requires TLS inspection or a separate SNI rule.',
-        iptables: 'The hostname is resolved when this command is installed; update the rule when its IP addresses change.',
-        rpz: 'Add the record to your configured RPZ zone; this preview does not update DNS policy.'
-      }[appState.activeIdsTab];
+      const idsEngines = {
+        suricata: {
+          label: 'Suricata',
+          project: 'OISF Suricata',
+          repository: 'https://github.com/OISF/suricata',
+          docs: 'https://docs.suricata.io/en/latest/rules/intro.html',
+          note: 'Matches the exact HTTP Host value; port suffixes will not match. HTTPS is not inspected; use TLS inspection or a separate SNI rule.'
+        },
+        iptables: {
+          label: 'iptables',
+          project: 'Netfilter iptables',
+          repository: 'https://git.netfilter.org/iptables',
+          docs: 'https://www.netfilter.org/projects/iptables/index.html',
+          note: 'IP-layer example, not hostname-aware. Hostnames resolve to addresses when the rule is installed; keep addresses current.'
+        },
+        rpz: {
+          label: 'DNS RPZ',
+          project: 'ISC BIND 9',
+          repository: 'https://github.com/isc-projects/bind9',
+          docs: 'https://bind9.readthedocs.io/en/latest/reference.html#response-policy-zone-rpz',
+          note: 'Add this record to a configured Response Policy Zone. This preview does not change DNS policy.'
+        }
+      };
+      const activeIdsEngine = idsEngines[appState.activeIdsTab] || idsEngines.suricata;
+      const idsRuleText = scan.ids[appState.activeIdsTab] || scan.ids.suricata;
+      const idsRuleNote = activeIdsEngine.note;
 
       const kpiHtml = showRoleKpis ? `
+        <section class="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#0b1c31] to-[#0f172a] border border-cyan-500/20 rounded-2xl p-5 sm:p-7">
+          <div class="absolute -right-10 -top-16 w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+          <div class="relative max-w-3xl">
+            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 mb-2">Ethiopia-rooted · Internationally aligned</p>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Cybersecurity protection, built on evidence and trust.</h2>
+            <p class="mt-3 text-sm leading-relaxed text-slate-300">A practical path from today’s URL-analysis preview to a secure, interoperable platform for institutions, businesses, researchers, and the public. We distinguish working capabilities from planned services—no simulated telemetry is presented as live protection.</p>
+            <div class="flex flex-wrap gap-2 mt-5">
+              <button type="button" onclick="selectModule('threat-detection', 'URL Scanner')" class="px-4 py-2 rounded-lg bg-cyan-400 text-slate-950 text-xs font-bold hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-200">Try URL analysis</button>
+              <button type="button" onclick="selectModule('platform-roadmap', 'Strategy & Standards')" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-400">Explore the standards roadmap</button>
+            </div>
+          </div>
+        </section>
         <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
           ${role.kpis.map(k => `
             <div class="bg-[#0f172a] border border-slate-800/90 rounded-2xl p-4">
@@ -865,13 +902,33 @@
           </div>
           <div class="xl:col-span-6 bg-[#0f172a] border border-slate-800 rounded-2xl p-4 flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="text-sm font-bold text-white">IDS / IPS Enforcement Rule Preview</h3>
-              <div class="flex items-center gap-1 bg-[#020617] p-1 rounded-lg border border-slate-800">
-                ${['suricata', 'iptables', 'rpz'].map(t => `<button onclick="switchIdsTab('${t}')" class="px-2 py-1 rounded text-[11px] ${appState.activeIdsTab === t ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400'}">${t}</button>`).join('')}
+              <div>
+                <h3 class="text-sm font-bold text-white">IDS / IPS Rule Preview</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">Generated example for <span class="font-mono text-slate-300">${escapeHtml(scan.host)}</span></p>
               </div>
+              <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold tracking-wide bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>NOT APPLIED
+              </span>
             </div>
-            <pre class="flex-1 bg-[#020617] border border-slate-800 rounded-xl p-3 text-[11px] font-mono ${isSafe ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(idsRuleText)}</pre>
-            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mt-3 gap-2"><span class="text-[10px] text-amber-300">Preview only · not applied. ${idsRuleNote}</span><button onclick="copyText(${JSON.stringify(idsRuleText)}, 'IDS/IPS rule copied!')" class="self-end px-3.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">Copy Rule</button></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div role="tablist" aria-label="Rule format" class="flex items-center gap-1 bg-[#020617] p-1 rounded-lg border border-slate-800">
+                ${Object.entries(idsEngines).map(([key, engine]) => `<button type="button" role="tab" aria-selected="${appState.activeIdsTab === key}" aria-controls="idsRulePanel" onclick="switchIdsTab('${key}')" class="px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition ${appState.activeIdsTab === key ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/30' : 'text-slate-400 hover:text-slate-200'}">${engine.label}</button>`).join('')}
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider ${isSafe ? 'text-emerald-300' : 'text-rose-300'}">${isSafe ? 'Action: Allow' : 'Action: Block'}</span>
+            </div>
+            <pre id="idsRulePanel" role="tabpanel" aria-label="${activeIdsEngine.label} rule preview" tabindex="0" class="flex-1 min-h-24 bg-[#020617] border border-slate-800 rounded-xl p-3 text-[11px] leading-relaxed font-mono ${isSafe ? 'text-emerald-300' : 'text-rose-300'} overflow-auto whitespace-pre">${escapeHtml(idsRuleText)}</pre>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-3">
+              <div class="min-w-0 space-y-1">
+                <p class="text-[10px] text-slate-300">${idsRuleNote}</p>
+                <p class="text-[10px] text-slate-500">Copying does not install or activate this rule.</p>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[10px]">
+                  <span class="text-slate-500">Upstream:</span>
+                  <a href="${activeIdsEngine.repository}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">${activeIdsEngine.project} repository</a>
+                  <a href="${activeIdsEngine.docs}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Official documentation</a>
+                </div>
+              </div>
+              <button type="button" onclick="copyActiveIdsRule()" class="self-start sm:self-center shrink-0 px-3.5 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-400/60">Copy ${activeIdsEngine.label} Rule</button>
+            </div>
           </div>
         </section>
       `;
@@ -960,19 +1017,114 @@
       `;
     }
 
+    function renderPlatformRoadmapWorkspace() {
+      const standards = [
+        ['Application security', 'OWASP ASVS 5.0 (Level 2 target; risk-based Level 3 controls)', 'https://owasp.org/www-project-application-security-verification-standard/'],
+        ['Cybersecurity program', 'NIST Cybersecurity Framework 2.0', 'https://www.nist.gov/cyberframework'],
+        ['Security and privacy controls', 'NIST SP 800-53 Rev. 5', 'https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final'],
+        ['Information security management', 'ISO/IEC 27001 and ISO/IEC 27002', 'https://www.iso.org/isoiec-27001-information-security.html'],
+        ['Privacy management', 'ISO/IEC 27701', 'https://www.iso.org/standard/85819.html'],
+        ['Accessible user experience', 'WCAG 2.2 AA target', 'https://www.w3.org/TR/WCAG22/'],
+        ['Operational safeguards', 'CIS Critical Security Controls v8', 'https://www.cisecurity.org/controls/v8'],
+        ['Threat techniques', 'MITRE ATT&CK', 'https://attack.mitre.org/'],
+        ['Threat intelligence exchange', 'STIX 2.1 / TAXII 2.1', 'https://oasis-open.github.io/cti-documentation/']
+      ];
+      const integrations = [
+        ['Wazuh', 'Endpoint monitoring and SIEM', 'https://github.com/wazuh/wazuh'],
+        ['MISP', 'Threat-intelligence sharing', 'https://github.com/MISP/MISP'],
+        ['OpenCTI', 'Threat-intelligence management', 'https://github.com/OpenCTI-Platform/opencti'],
+        ['Suricata', 'Network threat detection', 'https://github.com/OISF/suricata'],
+        ['Zeek', 'Network security monitoring', 'https://github.com/zeek/zeek'],
+        ['YARA', 'Rule-based file classification', 'https://github.com/VirusTotal/yara'],
+        ['OWASP ZAP', 'Authorized web-application testing', 'https://github.com/zaproxy/zaproxy']
+      ];
+      const phases = [
+        ['01', 'Secure foundation', 'Threat-model the application; define ASVS verification requirements, privacy and retention rules, accessibility goals, CI checks, and a tested release process.'],
+        ['02', 'Identity and core services', 'Deploy an independently hosted API, PostgreSQL, secure identity, MFA, organization-scoped RBAC, rate limits, and auditable administration. GitHub Pages remains static-only.'],
+        ['03', 'Verified URL analysis', 'Document and evaluate the ML API; add safe enrichment, evidence-based explanations, uncertainty handling, scan history, and privacy-conscious reports.'],
+        ['04', 'Analyst operations', 'Build persisted alerts, investigations, assignment, timelines, and incident workflows before presenting SOC metrics as live.'],
+        ['05', 'Interoperability and coverage', 'Integrate selected threat-intelligence and monitoring projects through authenticated, licensed, monitored APIs; add vulnerability and asset workflows.'],
+        ['06', 'Assurance and launch', 'Test recovery, performance, accessibility, threat controls, and security; publish evidence, limitations, incident contacts, and independently reviewed results.']
+      ];
+      return `
+        <section class="space-y-5">
+          <header class="bg-gradient-to-br from-[#0f172a] to-[#0b1c31] border border-cyan-500/20 rounded-2xl p-5 sm:p-7">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="max-w-3xl">
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Product strategy · December 2026</p>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">International-standard upgrade roadmap</h2>
+                <p class="mt-3 text-sm leading-relaxed text-slate-300">Grow from a public URL-analysis and dashboard prototype into a dependable protection platform for universities, public institutions, financial organizations, businesses, security teams, students, and researchers. Trust comes from tested controls, privacy, interoperability, accessibility, and measured outcomes—not feature count.</p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-500/10 text-amber-300 border border-amber-500/30"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>ROADMAP · NOT A CERTIFICATION</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+              <div class="bg-[#020617]/70 border border-slate-800 rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-slate-500">Available here</p><p class="mt-1 text-sm font-semibold text-white">Static web app &amp; local demo</p><p class="mt-1 text-[11px] leading-relaxed text-slate-400">URL classification and example rules are illustrative; no live threat-feed or enforcement backend is connected.</p></div>
+              <div class="bg-[#020617]/70 border border-slate-800 rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-slate-500">Security target</p><p class="mt-1 text-sm font-semibold text-white">OWASP ASVS Level 2</p><p class="mt-1 text-[11px] leading-relaxed text-slate-400">Use NIST CSF 2.0 to organize program outcomes; verify controls before making assurance claims.</p></div>
+              <div class="bg-[#020617]/70 border border-slate-800 rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-slate-500">Hosting boundary</p><p class="mt-1 text-sm font-semibold text-white">Pages is frontend-only</p><p class="mt-1 text-[11px] leading-relaxed text-slate-400">Backend APIs, identity, databases, and workers need separately secured hosting and operations.</p></div>
+            </div>
+          </header>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <div class="flex flex-wrap items-end justify-between gap-2 mb-4"><div><p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Delivery sequence</p><h3 class="mt-1 text-lg font-bold text-white">Build in verified stages</h3></div><span class="text-[10px] text-slate-500">Priorities, not delivery-date promises</span></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              ${phases.map(([number, title, description]) => `<article class="bg-[#020617] border border-slate-800 rounded-xl p-4"><div class="flex items-center gap-2 mb-2"><span class="text-[10px] font-mono font-bold text-cyan-300">${number}</span><h4 class="text-sm font-bold text-white">${title}</h4></div><p class="text-[11px] leading-relaxed text-slate-400">${description}</p><span class="inline-block mt-3 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[9px] font-bold uppercase tracking-wide text-amber-300">Planned</span></article>`).join('')}
+            </div>
+          </section>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Standards and frameworks</p><h3 class="mt-1 text-lg font-bold text-white">Use recognized guidance; prove implementation</h3>
+            <p class="mt-1 mb-4 text-[11px] leading-relaxed text-slate-400">These are design and verification references. Listing or targeting a standard does not mean the platform is compliant, certified, or independently assessed.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+              ${standards.map(([area, name, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="group bg-[#020617] border border-slate-800 rounded-xl p-3 hover:border-cyan-500/40"><span class="block text-[9px] uppercase tracking-wider text-slate-500">${area}</span><span class="mt-1 block text-xs font-semibold text-slate-200 group-hover:text-cyan-300">${name} <span aria-hidden="true">↗</span></span></a>`).join('')}
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Target architecture</p><h3 class="mt-1 text-lg font-bold text-white">Keep services focused and independently secured</h3>
+              <div class="mt-4 space-y-2 text-[11px]">
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Web client</strong><span class="text-slate-400"> · Existing React, Vite, TypeScript, Tailwind and PWA; static delivery on GitHub Pages.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Business API</strong><span class="text-slate-400"> · Proposed Laravel service for organizations, workflows, authorization and audit events.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">ML API</strong><span class="text-slate-400"> · Evolve the existing Python service for isolated inference, validation and explainable results.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Data and identity</strong><span class="text-slate-400"> · PostgreSQL, Redis queues, and Keycloak or equivalent SSO/MFA; deploy outside Pages.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Contracts and delivery</strong><span class="text-slate-400"> · OpenAPI, least-privilege service access, monitored integrations, backup/restore drills, and security checks in CI.</span></div>
+              </div>
+              <p class="mt-3 text-[10px] text-amber-300">Recommended architecture only; these production services are not configured by this static site.</p>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Open-source ecosystem</p><h3 class="mt-1 text-lg font-bold text-white">Integrate mature tools where they fit</h3>
+              <p class="mt-1 mb-3 text-[11px] leading-relaxed text-slate-400">Potential integrations—not connected services. Review each license, API terms, attribution, data handling, and operational risk before adoption.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${integrations.map(([name, purpose, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="bg-[#020617] border border-slate-800 rounded-lg p-3 hover:border-cyan-500/40"><span class="block text-xs font-bold text-slate-200">${name} <span class="text-cyan-400" aria-hidden="true">↗</span></span><span class="block mt-1 text-[10px] text-slate-500">${purpose}</span></a>`).join('')}
+              </div>
+              <div class="mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] leading-relaxed text-amber-200">For URL checks, do not fetch arbitrary submitted URLs from an unrestricted server. Any future enrichment must use isolated workers, strict egress controls, private-address and redirect defenses, and documented authorization.</div>
+            </article>
+          </section>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Platform principles</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-3">
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Privacy by design</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Minimize collected data; document purpose, retention, access, and deletion.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Role-aware access</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Plan organization isolation, least privilege, MFA, secure sessions, and audit trails.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Accessible by default</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Target WCAG 2.2 AA, responsive layouts, keyboard use, and English/Amharic support.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Honest evidence</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Label sample data; publish tested capability, limitations, and verified service status.</p></div>
+            </div>
+          </section>
+          <footer class="text-center text-[10px] text-slate-500 py-2">Roadmap for planning and discussion · standards are not certifications · integrations and controls require implementation and independent verification.</footer>
+        </section>
+      `;
+    }
+
     function renderModuleWorkspace(moduleId, subItem) {
       const mod = MODULES.find(m => m.id === moduleId);
       return `
         <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
             <div><span class="text-xs text-cyan-400 font-semibold">${mod.label}</span><h2 class="text-lg font-bold text-white">${subItem}</h2></div>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Operational</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold">Prototype · not connected</span>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><div class="text-slate-400">Active Policies</div><div class="text-xl font-bold text-white mt-1">128</div></div>
-            <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><div class="text-slate-400">Telemetry Stream</div><div class="text-xl font-bold text-cyan-400 mt-1">Synced</div></div>
-            <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><div class="text-slate-400">Coverage</div><div class="text-xl font-bold text-emerald-400 mt-1">99.9%</div></div>
-          </div>
+          <p class="text-sm leading-relaxed text-slate-300">This module is a product area under development. It is not connected to a production security service, and this preview does not report live telemetry, policies, or coverage.</p>
+          <button type="button" onclick="selectModule('platform-roadmap', 'Strategy & Standards')" class="text-xs font-semibold text-cyan-300 hover:underline focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded">View implementation roadmap</button>
         </section>
       `;
     }
@@ -990,6 +1142,12 @@
     function promoteScanToAdmin() { const scan = appState.lastScan; if (!scan) return; const mapped = ADMIN_LABELS.includes(scan.canonical) ? scan.canonical : 'Malware'; appState.labeledRecords.unshift({ id: 'LBL-' + Math.floor(200 + Math.random() * 799), target: scan.url, label: mapped, confidence: `${Math.min(99, Math.max(75, scan.risk))}%`, source: 'Scanner v5.0', verified: true }); showToast(`Saved to Administration (${mapped})`); }
     function runDetectionTool(toolName) { const val = document.getElementById('toolInput')?.value || ''; const info = inferOriginAndIntel(val, /^\d/.test(val), val.includes('ethiotelecom') || val.includes('inu.edu.et')); document.getElementById('toolResultBox').textContent = `[${toolName}] Target: ${val}\nOrigin: ${info.region} (${info.country}) | ASN: ${info.asn} | IP: ${info.resolverIp} | TLS: ${info.tls} | Entropy: ${shannonEntropy(val)} bits/ch`; }
     function switchIdsTab(tab) { appState.activeIdsTab = tab; renderWorkspace(); }
+    function copyActiveIdsRule() {
+      const scan = appState.liveScans.find(s => s.id === appState.selectedScanId) || appState.lastScan || appState.liveScans[0];
+      const labels = { suricata: 'Suricata', iptables: 'iptables', rpz: 'DNS RPZ' };
+      const engine = appState.activeIdsTab;
+      return copyText(scan.ids[engine] || scan.ids.suricata, `${labels[engine] || labels.suricata} rule copied!`);
+    }
     function runScanFromInput() { analyzeUrl(document.getElementById('urlScanInput')?.value); renderWorkspace(); }
     function runPresetScan(url) { analyzeUrl(url); renderWorkspace(); }
 
@@ -997,7 +1155,7 @@
       appState.drawerTargetUrl = scan.url;
       document.getElementById('drawerTitle').textContent = `${scan.classification} (${scan.ids.sid})`;
       document.getElementById('drawerUrl').textContent = scan.url;
-      document.getElementById('drawerMeta').textContent = `Origin: ${scan.origin} • Risk: ${scan.risk}/100 • BLOCKED`;
+      document.getElementById('drawerMeta').textContent = `Local heuristic • Risk: ${scan.risk}/100 • No network action taken`;
       document.getElementById('drawerTime').textContent = scan.timestamp;
       document.getElementById('alertDrawer').classList.remove('translate-y-[140%]');
     }
