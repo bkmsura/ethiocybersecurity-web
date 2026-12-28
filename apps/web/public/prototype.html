@@ -418,40 +418,55 @@
       };
     }
 
-    function ruleSid(host, action) {
+    function ruleSid(host, action, scope = 'http') {
       let hash = 2166136261;
-      for (const char of `${action}:${host}`) {
+      for (const char of `${action}:${scope}:${host}`) {
         hash ^= char.charCodeAt(0);
         hash = Math.imul(hash, 16777619);
       }
       return 1000000 + ((hash >>> 0) % 1000000);
     }
 
+    function isRuleSafeHostname(host) {
+      if (host.length > 253) return false;
+      return host.split('.').every(label =>
+        label.length > 0 &&
+        label.length <= 63 &&
+        /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label)
+      );
+    }
+
     function buildIdsEnforcement(host, canonical, subtype, risk, isSafe) {
       const action = isSafe ? 'ALLOW' : 'BLOCK';
-      const sid = ruleSid(host, action);
-      const message = isSafe
-        ? `ETHIOCYBER ALLOW SUGGESTION [${canonical}] Local Heuristic`
-        : `ETHIOCYBER BLOCKED [${subtype}] Risk ${risk}`;
+      const httpSid = ruleSid(host, action, 'http');
+      const tlsSid = ruleSid(host, action, 'tls-sni');
+      const message = `ETHIOCYBER ${isSafe ? 'ALLOW SUGGESTION' : 'BLOCK SUGGESTION'} [${canonical}] Local Heuristic`;
+      const ruleHost = isRuleSafeHostname(host) ? host : '';
+      const suricataRules = ruleHost
+        ? `# Alert-only local rules; define $HOME_NET / $EXTERNAL_NET in suricata.yaml.\n# HTTP only (port 80); exact Host buffer match.\nalert http $HOME_NET any -> $EXTERNAL_NET 80 (msg:"${message} HTTP Host ${ruleHost}"; flow:established,to_server; http.host; content:"${ruleHost}"; nocase; bsize:${ruleHost.length}; ${isSafe ? '' : 'classtype:trojan-activity; '}sid:${httpSid}; rev:1;)\n\n# TLS ClientHello SNI metadata (port 443); this does not decrypt HTTPS.\nalert tls $HOME_NET any -> $EXTERNAL_NET 443 (msg:"${message} TLS SNI ${ruleHost}"; flow:established,to_server; tls.sni; content:"${ruleHost}"; nocase; bsize:${ruleHost.length}; ${isSafe ? '' : 'classtype:trojan-activity; '}sid:${tlsSid}; rev:1;)`
+        : '# No rules generated: the input host is not a valid DNS hostname.\n# Validate the submitted URL before exporting an enforcement rule.';
+      const rpzRecord = ruleHost
+        ? `; Example ${isSafe ? 'passthru exception' : 'sinkhole policy'} for a reviewed indicator.\n; Use only inside the configured RPZ zone after review.\n$TTL 60\n${ruleHost}  CNAME  ${isSafe ? 'rpz-passthru.' : 'rpz-drop.'}`
+        : '; No RPZ record generated: the input host is not a valid DNS hostname.';
       if (isSafe) {
         return {
-          deviceState: 'ALLOWED',
-          policyEngine: 'Local heuristic — allow rule preview',
-          sid: `SID-${sid}`,
-          ruleCategory: 'Local Heuristic Allow Suggestion',
-          suricata: `pass http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; nocase; bsize:${host.length}; sid:${sid}; rev:1;)`,
-          iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_SAFE_ALLOWED" -j ACCEPT`,
-          rpz: `; Add this record to the configured RPZ zone to exempt this exact host\n${host} CNAME rpz-passthru.`
+          deviceState: 'SAFE_REVIEW',
+          policyEngine: 'Local heuristic — alert-only preview (not applied)',
+          sid: `SID-${httpSid} / ${tlsSid}`,
+          ruleCategory: 'Local Heuristic Allowlist Review',
+          suricata: suricataRules,
+          iptables: `# Gateway inspection example only; this does not allow/block a hostname.\n# Confirm FORWARD chain, interfaces, queue consumer, and policy before use.\niptables -I FORWARD -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-bypass\niptables -I FORWARD -p udp --dport 443 -j NFQUEUE --queue-bypass\n\n# Inspect counters\niptables -vnL FORWARD\n\n# Rollback: remove these exact rules during an approved change\niptables -D FORWARD -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-bypass\niptables -D FORWARD -p udp --dport 443 -j NFQUEUE --queue-bypass`,
+          rpz: rpzRecord
         };
       }
       return {
-        deviceState: 'BLOCKED',
-        policyEngine: 'Local heuristic — drop rule preview',
-        sid: `SID-${sid}`,
-        ruleCategory: `IPS Drop / ${subtype}`,
-        suricata: `drop http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; nocase; bsize:${host.length}; classtype:trojan-activity; sid:${sid}; rev:1;)`,
-        iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_${subtype}_BLOCKED" -j DROP`,
-        rpz: `; Add this record to the configured RPZ zone to return NXDOMAIN for this exact host\n${host} CNAME .`
+        deviceState: 'THREAT_REVIEW',
+        policyEngine: 'Local heuristic — alert-only preview (not applied)',
+        sid: `SID-${httpSid} / ${tlsSid}`,
+        ruleCategory: `IDS Alert / ${subtype}`,
+        suricata: suricataRules,
+        iptables: `# Gateway inspection example only; this does not block a hostname by itself.\n# Confirm FORWARD chain, interfaces, queue consumer, and policy before use.\niptables -I FORWARD -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-bypass\niptables -I FORWARD -p udp --dport 443 -j NFQUEUE --queue-bypass\n\n# Inspect counters\niptables -vnL FORWARD\n\n# Rollback: remove these exact rules during an approved change\niptables -D FORWARD -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-bypass\niptables -D FORWARD -p udp --dport 443 -j NFQUEUE --queue-bypass`,
+        rpz: rpzRecord
       };
     }
 
@@ -708,7 +723,7 @@
               </thead>
               <tbody class="divide-y divide-slate-800/60">
                 ${appState.liveScans.map(row => {
-                  const isSafe = row.ids.deviceState === 'ALLOWED';
+                  const isSafe = row.ids.deviceState === 'SAFE_REVIEW';
                   const isSelected = selectedScan && selectedScan.id === row.id;
                   return `
                     <tr onclick="selectScanRow('${row.id}')" class="cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/40'}">
@@ -740,8 +755,8 @@
             <div class="p-5 bg-[#020617]/90 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
               <div class="lg:col-span-6 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold uppercase tracking-wider ${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-400' : 'text-rose-400'}">
-                    ${selectedScan.ids.deviceState === 'ALLOWED' ? 'Safe classification — local heuristic' : 'Threat classification — local heuristic'}
+                  <span class="text-xs font-bold uppercase tracking-wider ${selectedScan.ids.deviceState === 'SAFE_REVIEW' ? 'text-emerald-400' : 'text-rose-400'}">
+                    ${selectedScan.ids.deviceState === 'SAFE_REVIEW' ? 'Safe classification — local heuristic' : 'Threat classification — local heuristic'}
                   </span>
                   <span class="font-mono text-[11px] text-slate-400">${selectedScan.timestamp}</span>
                 </div>
@@ -752,7 +767,7 @@
                   <div><span class="text-slate-400 block text-[10px]">TLS / Registry</span><span class="text-slate-200">${escapeHtml(selectedScan.originInfo.tls)} &bull; ${escapeHtml(selectedScan.originInfo.registry)}</span></div>
                 </div>
                 <p class="text-[11px] text-slate-400">
-                  Local analysis: <strong class="${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'}">${selectedScan.ids.policyEngine}</strong> (${selectedScan.ids.sid} &bull; ${selectedScan.ids.ruleCategory})
+                  Local analysis: <strong class="${selectedScan.ids.deviceState === 'SAFE_REVIEW' ? 'text-emerald-300' : 'text-rose-300'}">${selectedScan.ids.policyEngine}</strong> (${selectedScan.ids.sid} &bull; ${selectedScan.ids.ruleCategory})
                 </p>
               </div>
               <div class="lg:col-span-6 flex flex-col justify-between bg-[#0f172a] border border-slate-800 rounded-xl p-3">
@@ -760,7 +775,7 @@
                   <span class="font-semibold text-slate-200">${appState.activeIdsTab.toUpperCase()} Rule Preview</span>
                   <button onclick="copyActiveIdsRule()" class="text-[11px] text-cyan-400 hover:underline">Copy ${appState.activeIdsTab.toUpperCase()} Rule</button>
                 </div>
-                <pre class="bg-[#020617] border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono ${selectedScan.ids.deviceState === 'ALLOWED' ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(selectedScan.ids[appState.activeIdsTab])}</pre>
+                <pre class="bg-[#020617] border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono ${selectedScan.ids.deviceState === 'SAFE_REVIEW' ? 'text-emerald-300' : 'text-rose-300'} overflow-x-auto whitespace-pre-wrap">${escapeHtml(selectedScan.ids[appState.activeIdsTab])}</pre>
               </div>
             </div>
           ` : ''}
@@ -773,7 +788,7 @@
       const scan = appState.liveScans.find(s => s.id === appState.selectedScanId) || appState.lastScan || appState.liveScans[0];
       const circumference = 2 * Math.PI * 52;
       const offset = circumference - (scan.risk / 100) * circumference;
-      const isSafe = scan.ids.deviceState === 'ALLOWED';
+      const isSafe = scan.ids.deviceState === 'SAFE_REVIEW';
       const riskColor = isSafe ? '#10b981' : scan.risk >= 75 ? '#f43f5e' : '#f59e0b';
       const idsEngines = {
         suricata: {
@@ -781,21 +796,21 @@
           project: 'OISF Suricata',
           repository: 'https://github.com/OISF/suricata',
           docs: 'https://docs.suricata.io/en/latest/rules/intro.html',
-          note: 'Matches the exact HTTP Host value; port suffixes will not match. HTTPS is not inspected; use TLS inspection or a separate SNI rule.'
+          note: 'Scoped to $HOME_NET → $EXTERNAL_NET: HTTP Host on port 80 plus TLS SNI metadata on port 443. SNI matching does not decrypt HTTPS. SIDs use a local 1,000,000+ range; check your registry for collisions. A pass rule may bypass later inspection depending on Suricata configuration; validate policy/order before use.'
         },
         iptables: {
           label: 'iptables',
           project: 'Netfilter iptables',
           repository: 'https://git.netfilter.org/iptables',
           docs: 'https://www.netfilter.org/projects/iptables/index.html',
-          note: 'IP-layer example, not hostname-aware. Hostnames resolve to addresses when the rule is installed; keep addresses current.'
+          note: 'Generic FORWARD-chain NFQUEUE sensor wiring, not a per-host block. Confirm topology and queue consumer. --queue-bypass is fail-open; inspect counters and prepare exact rollback commands.'
         },
         rpz: {
           label: 'DNS RPZ',
           project: 'ISC BIND 9',
           repository: 'https://github.com/isc-projects/bind9',
           docs: 'https://bind9.readthedocs.io/en/latest/reference.html#response-policy-zone-rpz',
-          note: 'Add this record to a configured Response Policy Zone. This preview does not change DNS policy.'
+          note: 'Add the owner record inside a configured Response Policy Zone. Passthru exempts that query from other RPZ triggers; sinkhole/drop policy requires resolver support and review. This preview does not change DNS policy.'
         }
       };
       const activeIdsEngine = idsEngines[appState.activeIdsTab] || idsEngines.suricata;
@@ -932,13 +947,14 @@
               <div role="tablist" aria-label="Rule format" class="flex items-center gap-1 bg-[#020617] p-1 rounded-lg border border-slate-800">
                 ${Object.entries(idsEngines).map(([key, engine]) => `<button type="button" role="tab" aria-selected="${appState.activeIdsTab === key}" aria-controls="idsRulePanel" onclick="switchIdsTab('${key}')" class="px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition ${appState.activeIdsTab === key ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/30' : 'text-slate-400 hover:text-slate-200'}">${engine.label}</button>`).join('')}
               </div>
-              <span class="text-[10px] font-bold uppercase tracking-wider ${isSafe ? 'text-emerald-300' : 'text-rose-300'}">${isSafe ? 'Action: Allow' : 'Action: Block'}</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider ${isSafe ? 'text-emerald-300' : 'text-rose-300'}">${isSafe ? 'Suggested disposition: Allowlist review' : 'Suggested disposition: Investigate / consider block'}</span>
             </div>
             <pre id="idsRulePanel" role="tabpanel" aria-label="${activeIdsEngine.label} rule preview" tabindex="0" class="flex-1 min-h-24 bg-[#020617] border border-slate-800 rounded-xl p-3 text-[11px] leading-relaxed font-mono ${isSafe ? 'text-emerald-300' : 'text-rose-300'} overflow-auto whitespace-pre">${escapeHtml(idsRuleText)}</pre>
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-3">
               <div class="min-w-0 space-y-1">
                 <p class="text-[10px] text-slate-300">${idsRuleNote}</p>
                 <p class="text-[10px] text-slate-500">Copying does not install or activate this rule.</p>
+                <p class="text-[10px] text-amber-300">Suricata output is alert-only by default; no pass/drop action is generated. For enforcement, require authorized approval and a separate change bundle. Review in an isolated ruleset, reserve local SIDs, validate with <code class="font-mono">suricata -T</code>, then stage with rollback. Do not enable direct-IP or QUIC-wide guardrails without representative PCAP/negative testing.</p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[10px]">
                   <span class="text-slate-500">Upstream:</span>
                   <a href="${activeIdsEngine.repository}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">${activeIdsEngine.project} repository</a>
@@ -1045,6 +1061,7 @@
         ['Information security management', 'ISO/IEC 27001 and ISO/IEC 27002', 'https://www.iso.org/isoiec-27001-information-security.html'],
         ['Privacy management', 'ISO/IEC 27701', 'https://www.iso.org/standard/85819.html'],
         ['AI management systems', 'ISO/IEC 42001', 'https://www.iso.org/standard/81230.html'],
+        ['Web application risk', 'OWASP Top 10', 'https://owasp.org/www-project-top-ten/'],
         ['API security', 'OWASP API Security Top 10', 'https://owasp.org/www-project-api-security/'],
         ['Accessible user experience', 'WCAG 2.2 AA target', 'https://www.w3.org/TR/WCAG22/'],
         ['Operational safeguards', 'CIS Critical Security Controls v8', 'https://www.cisecurity.org/controls/v8'],
@@ -1110,6 +1127,44 @@
         ['13', 'Security Analytics', 'Historical trends, latency, false positives, model quality, and exportable reports.'],
         ['14', 'Organization Management', 'Tenant isolation, roles, MFA/SSO, policy management, and audit trails.'],
         ['15', 'AI Model Operations', 'Versioned models, leakage-resistant evaluation, drift monitoring, and controlled releases.']
+      ];
+      const focusedModules = [
+        ['01', 'AI-powered URL threat detection', 'Real API scan, five-class result, calibrated confidence only when backed by a loaded model, uncertainty, evidence, and reports.'],
+        ['02', 'Threat intelligence', 'Source-attributed indicator lookup and correlation across licensed feeds and separately deployed MISP/OpenCTI.'],
+        ['03', 'SIEM and security monitoring', 'Authorized event ingestion, correlation, searchable timelines, and alerts backed by connected telemetry.'],
+        ['04', 'SOAR and incident response', 'Persisted cases, assignment, evidence, approval, notification, closure, and actor-attributed audit.'],
+        ['05', 'Vulnerability management', 'Authorized assets, NVD/CVE and CVSS context, remediation tracking, and verified closure.'],
+        ['06', 'Malware and document analysis', 'Validated upload, hash calculation, YARA/AV integrations, macro indicators, and isolated sandbox analysis.']
+      ];
+      const apiOperations = [
+        ['Scan URL', 'POST', '/api/v1/scans/url'],
+        ['Check reputation', 'POST', '/api/v1/intelligence/check'],
+        ['Upload file', 'POST', '/api/v1/scans/file'],
+        ['Read scan history', 'GET', '/api/v1/scans'],
+        ['Download report', 'GET', '/api/v1/reports/{id}'],
+        ['Create incident', 'POST', '/api/v1/incidents'],
+        ['Assign incident', 'PATCH', '/api/v1/incidents/{id}'],
+        ['Request indicator block', 'POST', '/api/v1/response/block'],
+        ['Request block removal', 'DELETE', '/api/v1/response/block/{id}'],
+        ['Manage users and roles', 'GET / POST / PATCH', '/api/v1/admin/users · /api/v1/admin/roles'],
+        ['Read audit log', 'GET', '/api/v1/audit-logs'],
+        ['Read health and analytics', 'GET', '/api/v1/health · /api/v1/analytics/overview']
+      ];
+      const productionChecks = [
+        'Frontend-to-backend requests use documented, versioned APIs.',
+        'Authentication, MFA policy, session expiration, and logout are verified.',
+        'Role and organization authorization pass positive and negative tests.',
+        'Scan, incident, and audit records persist across service restarts.',
+        'A real model loads; probability output matches the five-class contract.',
+        'Threat feeds handle provider response, stale data, rate limit, and failure.',
+        'URL inspection blocks SSRF, unsafe redirects, and DNS rebinding paths.',
+        'File uploads enforce size/type limits and isolated processing.',
+        'Every administrative and response action produces an audit event.',
+        'API success, validation, failure, timeout, and authorization paths are tested.',
+        'CI runs lint, tests, security checks, and a production build.',
+        'Service health, alerts, backup, and restoration are verified.',
+        'Load and background-queue behavior meet the documented objectives.',
+        'OpenAPI, deployment, operator, and privacy documentation are published.'
       ];
       const advancedModules = [
         'Continuous Threat Exposure Management (CTEM)',
@@ -1334,6 +1389,98 @@
               <div class="mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] leading-relaxed text-amber-200">Treat URLs, fetched content, and feed records as untrusted input. Defend against prompt injection; do not grant agents firewall or account-change authority. Hosted reasoning models are optional, require privacy review, and are not assumed available on the current CPU host.</div>
             </article>
           </section>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">First integrated product milestone</p>
+            <h3 class="mt-1 text-lg font-bold text-white">Six real service areas, delivered behind authenticated APIs</h3>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">These are implementation requirements—not active modules in this Pages app. Start with URL Protection; add other capabilities only when their data, identity, authorization, workflow, and operational owners are ready.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-4">
+              ${focusedModules.map(([number, title, description]) => `<article class="bg-[#020617] border border-slate-800 rounded-xl p-3"><span class="text-[9px] font-mono font-bold text-cyan-300">${number}</span><h4 class="mt-1 text-xs font-bold text-white">${title}</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">${description}</p><span class="inline-block mt-2 text-[8px] uppercase tracking-wide text-amber-300">Planned · backend required</span></article>`).join('')}
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Proposed REST API map</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Connect each user action to a versioned operation</h3>
+              <p class="mt-1 text-[10px] leading-relaxed text-amber-300">Contract examples only. These endpoints are not implemented or available from the current static deployment.</p>
+              <div class="mt-4 overflow-x-auto rounded-lg border border-slate-800">
+                <table class="w-full text-left text-[10px]">
+                  <thead class="bg-[#020617] text-slate-500 uppercase tracking-wider"><tr><th class="p-2.5">Action</th><th class="p-2.5">Method</th><th class="p-2.5">Proposed route</th></tr></thead>
+                  <tbody class="divide-y divide-slate-800/70">
+                    ${apiOperations.map(([action, method, route]) => `<tr><td class="p-2.5 font-semibold text-slate-200">${action}</td><td class="p-2.5 font-mono text-cyan-300">${method}</td><td class="p-2.5 font-mono text-slate-400">${route}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Protect non-public routes with server-enforced OIDC/RBAC, organization scope, validation, rate limiting, request IDs, and audit policy. The frontend role picker is not authentication or authorization.</p>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">URL scan contract draft</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Define types; return only evidence the services have</h3>
+              <div class="grid grid-cols-1 gap-3 mt-4">
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3">
+                  <h4 class="text-[10px] font-bold text-white">Request shape · illustrative</h4>
+                  <pre class="mt-2 overflow-auto text-[9px] leading-relaxed font-mono text-cyan-200 whitespace-pre">{
+  "url": "user-submitted URL",
+  "scan_mode": "comprehensive",
+  "classification": "five_class",
+  "enable_ml": true,
+  "enable_threat_intelligence": true,
+  "enable_dns_analysis": true,
+  "enable_redirect_analysis": true,
+  "enable_tls_analysis": true,
+  "enable_explainability": true,
+  "save_result": true
+}</pre>
+                </div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3">
+                  <h4 class="text-[10px] font-bold text-white">Response fields · no sample probabilities</h4>
+                  <pre class="mt-2 overflow-auto text-[9px] leading-relaxed font-mono text-cyan-200 whitespace-pre">{
+  "scan_id": "UUID",
+  "status": "queued | running | completed | failed",
+  "predicted_class": "canonical class | null",
+  "class_id": "0–4 | null",
+  "threat_score": "number | null",
+  "confidence": "calibrated number | null",
+  "probabilities": "five-class map | null",
+  "verdict": "classified | needs_review",
+  "evidence": "source-attributed list",
+  "intelligence_matches": "verified matches",
+  "model_version": "loaded model version | null"
+}</pre>
+                </div>
+              </div>
+              <p class="mt-3 text-[10px] leading-relaxed text-slate-400">Unknown / Needs Investigation is an abstention outcome outside the five classes. Never return fabricated probabilities; unavailable model or evidence fields remain null/unknown with a reason. Long scans should be asynchronous, with progress and explicit failure states.</p>
+            </article>
+          </section>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Deployment boundary and secrets</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Static frontend; protected services elsewhere</h3>
+              <p class="mt-2 text-[11px] leading-relaxed text-slate-400">The checked-in <code class="font-mono text-cyan-200">.env.example</code> currently contains only starter frontend base/API-origin and backend session-secret, OIDC issuer, and database URL settings. It is not a full service configuration, and those values do not create or start services.</p>
+              <div class="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] leading-relaxed text-amber-200">Use real credentials only in the deployment secret manager. Never place feed/API keys, database passwords, session secrets, model credentials, or privileged integration tokens in a VITE_* variable or browser bundle. GitHub Pages cannot host the API, database, queue, model workers, or protected provider credentials.</div>
+              <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Candidate services: FastAPI + SQLAlchemy + PostgreSQL; Keycloak/OIDC; Redis + Celery; isolated scan/analysis workers; ONNX/PyTorch; optional OpenSearch and object storage; Docker behind Caddy/Nginx; Prometheus/Grafana and OpenTelemetry. Select and deploy incrementally; none is implied present by this list.</p>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Integration and compliance requirements</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Deploy connectors; don't vendor whole platforms into the UI</h3>
+              <p class="mt-2 text-[11px] leading-relaxed text-slate-400">Operate compatible security projects independently and connect over documented APIs, webhooks, queues, or supported connectors. Check license, service capacity, API limits, patching, data sharing, and operational ownership. Start with the smallest set that solves an agreed use case.</p>
+              <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Compliance planning may include ISO/IEC 27001:2022, NIST CSF 2.0 and SP 800-53, OWASP ASVS/Top 10/API Top 10, MITRE ATT&amp;CK, CIS Controls v8, SOC 2 Trust Services Criteria, and GDPR principles where applicable. Evaluate applicable Ethiopian privacy, cybersecurity, and digital-service obligations with qualified local guidance; framework references and logos are not compliance evidence.</p>
+            </article>
+          </section>
+
+          <details class="group bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded">
+              <span><span class="block text-[10px] font-bold uppercase tracking-wider text-cyan-400">Production acceptance</span><span class="block mt-1 text-lg font-bold text-white">14 verification gates · none asserted as passed</span></span>
+              <span class="text-xs font-semibold text-cyan-300 group-open:hidden">Review checklist +</span><span class="hidden text-xs font-semibold text-cyan-300 group-open:inline">Hide checklist −</span>
+            </summary>
+            <p class="mt-3 text-[10px] leading-relaxed text-amber-300">Planning checklist only, not a live test report. Complete with evidence in CI/staging before describing production operation.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+              ${productionChecks.map((check, index) => `<label class="flex items-start gap-2.5 bg-[#020617] border border-slate-800 rounded-lg p-3 text-[10px] leading-relaxed text-slate-300"><input type="checkbox" disabled aria-label="Not verified: ${check}" class="mt-0.5 accent-cyan-400"><span><span class="font-mono text-cyan-300">${String(index + 1).padStart(2, '0')}</span> · ${check}<span class="block mt-1 text-[8px] uppercase tracking-wide text-amber-300">Not verified</span></span></label>`).join('')}
+            </div>
+            <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Candidate tools after backend implementation: pytest, Vitest, Playwright, OWASP ZAP for authorized testing, Trivy, Semgrep, Dependabot, and Gitleaks. Tool presence alone does not establish a passed security review.</p>
+          </details>
 
           <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">

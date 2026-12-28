@@ -26,13 +26,33 @@ URL analysis, scores, local feature signals, host details, feed examples,
 sample records, and dashboard metrics in the current prototype are illustrative
 heuristics or synthetic data; they are not model probabilities, validated
 inference, external intelligence, or real operational telemetry. There is no
-production inference API, PostgreSQL scan history, authenticated backend, or
-enforcement service. A copied IDS/IPS rule is not installed or applied, so the
-preview/not-applied state must remain until real services and end-to-end checks
-replace it. The roadmap's sample IOC is fictional and provider links are
-references only. Any future URL-fetching service must use isolated workers and
-strict SSRF protections; consequential blocking actions require an authorized,
-audited policy workflow.
+production inference API, PostgreSQL scan history, authenticated backend,
+connected threat-intelligence feeds, or enforcement service. The Python ML API
+directory currently has no API implementation; the proposed routes and scan
+schemas in the roadmap are contract examples, not running endpoints. The
+`.env.example` contains starter settings only. A copied IDS/IPS rule is not
+installed or applied, so the preview/not-applied state must remain until real
+services and end-to-end checks replace it. The roadmap's sample IOC is
+fictional and provider links are references only. Any future URL-fetching
+service must use isolated workers and strict SSRF protections; consequential
+blocking actions require an authorized, audited policy workflow.
+
+The roadmap also includes a proposed 14-item production acceptance checklist.
+Its unchecked, disabled items are requirements to verify, not a test result or
+claim that production readiness has been achieved.
+
+Generated IDS/IPS examples are also review-only. Suricata examples are scoped
+to `$HOME_NET` → `$EXTERNAL_NET`, include separate HTTP Host and TLS SNI rules,
+and use alert-only actions with distinct SIDs from the local 1,000,000+ range.
+Operators must check local SID collisions, variable definitions, and rule
+ordering, then validate in their own environment (for example with
+`suricata -T`) before an approved staged reload. Enforcement actions require
+separate authorization and change control. TLS SNI matching does not decrypt
+HTTPS. The iptables tab shows generic NFQUEUE inspection wiring—not a hostname
+block—and includes fail-open and rollback cautions. The RPZ tab shows an
+example passthru or sinkhole record only. No firewall, sensor, or resolver
+configuration is changed by the website; direct-IP and QUIC-wide rules are
+intentionally not generated because they require environment-specific testing.
 
 ## Run locally
 
