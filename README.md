@@ -13,20 +13,26 @@ and assets. Features that require a live API need an API server configured.
 
 The dashboard's **International Roadmap** section describes a staged
 threat-detection and protection plan, recommended standards, URL-analysis and
-model evaluation safeguards, candidate intelligence sources, and open-source
-integrations. These are planning references, not claims of certification,
-production deployment, or live integrations. The GitHub Pages deployment is
-static and cannot host FastAPI, PostgreSQL, Redis, or persistent security
-services.
+model evaluation safeguards, candidate intelligence sources, open-source
+integrations, module lifecycle, and production acceptance gates. The frontend
+centralizes the five display classes (0 Safe, 1 Phishing, 2 Malware, 3 Spam,
+4 Defacement) and their colors. This is not yet a shared API/database/model
+contract: those services and schemas do not exist in this repository. Roadmap
+references are not claims of certification, production deployment, or live
+integrations. GitHub Pages is static and cannot host FastAPI, PostgreSQL, Redis,
+or persistent security services.
 
-URL analysis, sample dashboards, and generated IDS/IPS rules in the current
-prototype are illustrative and are not connected to a production threat
-intelligence, SOC, or enforcement service. A copied rule is not installed or
-applied. Label and verify capabilities before presenting them as operational.
-The roadmap's sample IOC is fictional; its provider links are references only.
-Any future URL-fetching service must use isolated workers and strict SSRF
-protections, and consequential blocking actions require an authorized policy
-workflow.
+URL analysis, scores, local feature signals, host details, feed examples,
+sample records, and dashboard metrics in the current prototype are illustrative
+heuristics or synthetic data; they are not model probabilities, validated
+inference, external intelligence, or real operational telemetry. There is no
+production inference API, PostgreSQL scan history, authenticated backend, or
+enforcement service. A copied IDS/IPS rule is not installed or applied, so the
+preview/not-applied state must remain until real services and end-to-end checks
+replace it. The roadmap's sample IOC is fictional and provider links are
+references only. Any future URL-fetching service must use isolated workers and
+strict SSRF protections; consequential blocking actions require an authorized,
+audited policy workflow.
 
 ## Run locally
 

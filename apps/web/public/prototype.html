@@ -217,7 +217,20 @@
   </div>
 
   <script>
-    const ADMIN_LABELS = ['Safe', 'Phishing', 'Malware', 'Spam', 'Defacement'];
+    const THREAT_CLASSES = Object.freeze([
+      { id: 0, label: 'Safe', color: '#2E7D32' },
+      { id: 1, label: 'Phishing', color: '#D32F2F' },
+      { id: 2, label: 'Malware', color: '#F57C00' },
+      { id: 3, label: 'Spam', color: '#1976D2' },
+      { id: 4, label: 'Defacement', color: '#7B1FA2' }
+    ]);
+    const ADMIN_LABELS = THREAT_CLASSES.map(threatClass => threatClass.label);
+    const THREAT_CLASS_BY_LABEL = Object.fromEntries(THREAT_CLASSES.map(threatClass => [threatClass.label, threatClass]));
+    const UNKNOWN_VERDICT = 'Unknown / Needs Investigation';
+
+    function getThreatClass(label) {
+      return THREAT_CLASS_BY_LABEL[label] || { id: null, label: UNKNOWN_VERDICT, color: '#F59E0B' };
+    }
 
     const DOMAIN_INTEL = {
       'www.ethiotelecom.et': {
@@ -283,7 +296,7 @@
         { label: 'MTTC', value: '4.2 min', delta: '-19%', color: 'cyan' },
         { label: 'SIEM EPS', value: '18.4k', delta: 'OK', color: 'emerald' }
       ]},
-      { id: 'researcher', name: 'Researcher', badge: 'AI Researcher', summary: 'AI classification benchmarks, SHAP analysis, and publications.', kpis: [
+      { id: 'researcher', name: 'Researcher', badge: 'AI Researcher', summary: 'Illustrative heuristic signals, model-evaluation roadmap, and publications.', kpis: [
         { label: 'F1-Score', value: '0.978', delta: '+0.011', color: 'emerald' },
         { label: 'Dataset Rows', value: '651,191', delta: '5-Class', color: 'cyan' },
         { label: 'FPR', value: '0.42%', delta: 'Low', color: 'emerald' },
@@ -355,11 +368,11 @@
       drawerTargetUrl: '',
       liveScans: [],
       labeledRecords: [
-        { id: 'LBL-101', target: 'https://www.ethiotelecom.et/', label: 'Safe', confidence: '99.6%', source: 'NIC.ET + TLS', verified: true },
-        { id: 'LBL-102', target: 'http://secure-login-verify-bank-account.xyz/auth', label: 'Phishing', confidence: '96.4%', source: 'ML + IPS', verified: true },
-        { id: 'LBL-103', target: 'http://xn--pple-43d.com/files/invoice_loader.exe', label: 'Malware', confidence: '97.8%', source: 'URLhaus + IPS', verified: true },
-        { id: 'LBL-104', target: 'http://free-bonus-winner-promo.click/claim-prize', label: 'Spam', confidence: '88.6%', source: 'Heuristic', verified: false },
-        { id: 'LBL-105', target: 'http://target-portal.org/index.php?hacked_by=phantom_crew', label: 'Defacement', confidence: '92.3%', source: 'SOC Triage', verified: true }
+        { id: 'LBL-101', target: 'https://www.ethiotelecom.et/', label: 'Safe', source: 'Synthetic example' },
+        { id: 'LBL-102', target: 'http://secure-login-verify-bank-account.xyz/auth', label: 'Phishing', source: 'Synthetic example' },
+        { id: 'LBL-103', target: 'http://xn--pple-43d.com/files/invoice_loader.exe', label: 'Malware', source: 'Synthetic example' },
+        { id: 'LBL-104', target: 'http://free-bonus-winner-promo.click/claim-prize', label: 'Spam', source: 'Synthetic example' },
+        { id: 'LBL-105', target: 'http://target-portal.org/index.php?hacked_by=phantom_crew', label: 'Defacement', source: 'Synthetic example' }
       ]
     };
 
@@ -418,14 +431,14 @@
       const action = isSafe ? 'ALLOW' : 'BLOCK';
       const sid = ruleSid(host, action);
       const message = isSafe
-        ? `ETHIOCYBER ALLOWED [${canonical}] Verified Host`
+        ? `ETHIOCYBER ALLOW SUGGESTION [${canonical}] Local Heuristic`
         : `ETHIOCYBER BLOCKED [${subtype}] Risk ${risk}`;
       if (isSafe) {
         return {
           deviceState: 'ALLOWED',
           policyEngine: 'Local heuristic — allow rule preview',
           sid: `SID-${sid}`,
-          ruleCategory: 'Verified Safe Traffic',
+          ruleCategory: 'Local Heuristic Allow Suggestion',
           suricata: `pass http any any -> any any (msg:"${message}"; flow:established,to_server; http.host; content:"${host}"; nocase; bsize:${host.length}; sid:${sid}; rev:1;)`,
           iptables: `iptables -A OUTPUT -p tcp -d ${host} -m comment --comment "ECS_SAFE_ALLOWED" -j ACCEPT`,
           rpz: `; Add this record to the configured RPZ zone to exempt this exact host\n${host} CNAME rpz-passthru.`
@@ -463,7 +476,7 @@
       const spamTokens = countTokens(['free-bonus', 'winner', 'promo', 'claim-prize', 'bulk']);
       const zeroDayTokens = countTokens(['cve-202', 'exploit', 'rce=', '0day']);
 
-      const shap = {
+      const heuristicSignals = {
         c2_tokens: Math.min(100, c2Tokens * 34),
         malware_tokens: Math.min(100, malwareTokens * 32),
         crypto_tokens: Math.min(100, cryptoTokens * 32),
@@ -476,12 +489,12 @@
       };
 
       let risk = Math.max(3, Math.min(99, Math.round(
-        shap.c2_tokens * 0.45 + shap.malware_tokens * 0.42 + shap.crypto_tokens * 0.40 +
-        shap.phishing_tokens * 0.36 + shap.defacement_tokens * 0.40 + shap.spam_tokens * 0.25 +
-        shap.has_punycode * 0.30 + shap.host_entropy * 0.20 + shap.is_plain_http * 0.18 + (zeroDayTokens ? 45 : 0)
+        heuristicSignals.c2_tokens * 0.45 + heuristicSignals.malware_tokens * 0.42 + heuristicSignals.crypto_tokens * 0.40 +
+        heuristicSignals.phishing_tokens * 0.36 + heuristicSignals.defacement_tokens * 0.40 + heuristicSignals.spam_tokens * 0.25 +
+        heuristicSignals.has_punycode * 0.30 + heuristicSignals.host_entropy * 0.20 + heuristicSignals.is_plain_http * 0.18 + (zeroDayTokens ? 45 : 0)
       )));
 
-      let canonical = 'Safe', subtype = 'SAFE', verdict = 'SAFE', classification = 'Safe / Verified';
+      let canonical = 'Safe', subtype = 'SAFE', verdict = 'SAFE', classification = 'Safe (local heuristic)';
       if (zeroDayTokens || (hasPunycode && malwareTokens + phishingTokens > 0)) {
         canonical = 'Malware'; subtype = 'MALWARE_DROPPER'; verdict = 'MALICIOUS'; classification = 'Malware Dropper'; risk = Math.max(risk, 89);
       } else if (c2Tokens >= 2 || (isIpHost && isPlainHttp)) {
@@ -501,18 +514,19 @@
       } else {
         risk = opts.riskOverride ?? Math.min(risk, 12);
         verdict = 'SAFE';
-        classification = 'Safe / Verified';
+        classification = 'Safe (local heuristic)';
       }
 
       const isSafe = verdict === 'SAFE';
       const originInfo = inferOriginAndIntel(host, isIpHost, isSafe);
       const ids = buildIdsEnforcement(host, canonical, subtype, risk, isSafe);
 
-      const feedHits = THREAT_FEEDS.map((f, idx) => ({
+      const feedHits = THREAT_FEEDS.map(f => ({
         ...f,
-        verdict: !isSafe && ((idx + rawInput.length) % (risk >= 85 ? 2 : 4) !== 0) ? canonical : 'Clean'
+        verdict: 'Not queried'
       }));
 
+      const threatClass = getThreatClass(canonical);
       const result = {
         id: 'SCN-' + Math.floor(1000 + Math.random() * 9000),
         url: urlStr,
@@ -525,12 +539,14 @@
         risk,
         verdict,
         canonical,
+        classId: threatClass.id,
+        classLabel: threatClass.label,
         subtype,
         classification,
         origin: originInfo.country,
         originInfo,
         ids,
-        shap,
+        heuristicSignals,
         feedHits,
         timestamp: opts.timestamp || new Date().toLocaleTimeString()
       };
@@ -704,7 +720,7 @@
                         }">${row.verdict}</span>
                       </td>
                       <td class="py-3.5 px-4 font-mono text-slate-100 whitespace-nowrap">${escapeHtml(row.host)}</td>
-                      <td class="py-3.5 px-4 text-slate-200 font-medium whitespace-nowrap">${escapeHtml(row.classification)}</td>
+                      <td class="py-3.5 px-4 font-medium whitespace-nowrap" style="color:${getThreatClass(row.canonical).color}">${escapeHtml(row.classification)} <span class="text-[9px] text-slate-500">Class ${getThreatClass(row.canonical).id ?? UNKNOWN_VERDICT}</span></td>
                       <td class="py-3.5 px-4 font-mono text-slate-300 whitespace-nowrap">
                         ${escapeHtml(row.originInfo.region)}
                       </td>
@@ -852,11 +868,12 @@
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
                   <span class="text-3xl font-extrabold text-white">${scan.risk}</span>
-                  <span class="text-[10px] text-slate-400 uppercase">Risk / 100</span>
+                  <span class="text-[10px] text-slate-400 uppercase">Heuristic risk / 100</span>
                 </div>
               </div>
+              <p class="mt-2 text-[10px] leading-relaxed text-slate-500">This local heuristic score is illustrative—not a model probability, calibrated confidence, verified reputation result, or protection action.</p>
               <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:${riskColor}22;color:${riskColor};border:1px solid ${riskColor}55">${scan.classification}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border" style="background:${getThreatClass(scan.canonical).color}22;color:${getThreatClass(scan.canonical).color};border-color:${getThreatClass(scan.canonical).color}88">${escapeHtml(scan.classification)} · Class ${getThreatClass(scan.canonical).id ?? UNKNOWN_VERDICT}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-200 border border-slate-700">${scan.ids.deviceState}</span>
               </div>
               <button onclick="promoteScanToAdmin()" class="mt-3 w-full px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition">
@@ -875,10 +892,11 @@
                 <div class="flex justify-between py-1"><span class="text-slate-400">Host Entropy</span><span class="font-mono text-white">${scan.hostEntropy} bits/ch</span></div>
               </div>
               <div class="bg-[#020617] border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
-                <h3 class="font-bold text-slate-200">XAI / SHAP Feature Attribution</h3>
-                ${Object.entries(scan.shap).map(([key, val]) => `
+                <h3 class="font-bold text-slate-200">Local heuristic signals</h3>
+                <p class="text-[10px] text-amber-300">Synthetic feature indicators; not SHAP, model explanations, or validated evidence.</p>
+                ${Object.entries(scan.heuristicSignals).map(([key, val]) => `
                   <div>
-                    <div class="flex justify-between text-[11px] mb-0.5"><span class="font-mono text-slate-300">${key}</span><span class="text-slate-400">${val}%</span></div>
+                    <div class="flex justify-between text-[11px] mb-0.5"><span class="font-mono text-slate-300">${key}</span><span class="text-slate-400">${val} heuristic units</span></div>
                     <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden"><div class="bar-fill h-full rounded-full ${val >= 60 ? 'bg-rose-500' : val >= 30 ? 'bg-amber-400' : 'bg-cyan-400'}" style="width:${val}%"></div></div>
                   </div>
                 `).join('')}
@@ -895,7 +913,7 @@
               ${scan.feedHits.map(f => `
                 <div class="bg-[#020617] border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
                   <div class="min-w-0 pr-2"><div class="font-semibold text-slate-200 truncate">${f.name}</div><div class="text-[10px] text-slate-500">${f.iocs} IOCs</div></div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${f.verdict === 'Clean' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${f.verdict}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400">${f.verdict}</span>
                 </div>
               `).join('')}
             </div>
@@ -942,18 +960,19 @@
         <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-white">Administration — Labeled Threat Dataset</h2>
+              <h2 class="text-base font-bold text-white">Administration — Sample Label Records</h2>
               <p class="text-xs text-slate-400">Curate, filter, and reassign ground-truth labels across Safe, Phishing, Malware, Spam, and Defacement.</p>
+              <p class="mt-1 text-[10px] text-amber-300">Synthetic local examples only. Labels are not verified threat intelligence; model confidence and production records are not available.</p>
             </div>
             <span class="text-xs font-mono text-cyan-400">Active Label: ${appState.adminFilterLabel}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
             ${ADMIN_LABELS.map(lbl => {
               const active = appState.adminFilterLabel === lbl;
-              const palette = { Safe: 'emerald', Phishing: 'amber', Malware: 'rose', Spam: 'orange', Defacement: 'sky' }[lbl];
+              const threatClass = getThreatClass(lbl);
               return `<button onclick="setAdminLabel('${lbl}')" class="p-3 rounded-xl border text-left transition ${
-                active ? `bg-${palette}-500/20 border-${palette}-500/50 text-white` : 'bg-[#020617] border-slate-800 text-slate-400 hover:text-slate-200'
-              }"><div class="text-xs font-bold">${lbl}</div><div class="text-lg font-extrabold mt-0.5">${counts[lbl]}</div></button>`;
+                active ? 'text-white' : 'bg-[#020617] border-slate-800 text-slate-400 hover:text-slate-200'
+              }" style="${active ? `background:${threatClass.color}33;border-color:${threatClass.color}` : ''}"><div class="text-xs font-bold">${lbl} · Class ${threatClass.id}</div><div class="text-lg font-extrabold mt-0.5">${counts[lbl]}</div></button>`;
             }).join('')}
           </div>
           <div class="flex flex-col sm:flex-row gap-2 pt-1">
@@ -966,7 +985,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-800">
-                <tr><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Target / IOC</th><th class="py-2 pr-3">Label</th><th class="py-2 pr-3">Confidence</th><th class="py-2">Re-label</th></tr>
+                <tr><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Target / IOC</th><th class="py-2 pr-3">Label</th><th class="py-2 pr-3">Evidence status</th><th class="py-2">Re-label</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-800/70">
                 ${filtered.map(r => `
@@ -974,7 +993,7 @@
                     <td class="py-2.5 pr-3 font-mono text-cyan-300">${r.id}</td>
                     <td class="py-2.5 pr-3 font-mono text-slate-200 max-w-md truncate">${escapeHtml(r.target)}</td>
                     <td class="py-2.5 pr-3 font-bold text-white">${r.label}</td>
-                    <td class="py-2.5 pr-3 text-emerald-400">${r.confidence}</td>
+                    <td class="py-2.5 pr-3 text-slate-400">${escapeHtml(r.source || 'No evidence')}</td>
                     <td class="py-2.5">
                       <select onchange="relabelRecord('${r.id}', this.value)" class="bg-[#020617] border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
                         ${ADMIN_LABELS.map(lbl => `<option value="${lbl}" ${lbl === r.label ? 'selected' : ''}>${lbl}</option>`).join('')}
@@ -1037,12 +1056,20 @@
       ];
       const integrations = [
         ['Wazuh', 'Endpoint monitoring and SIEM', 'https://github.com/wazuh/wazuh'],
+        ['TheHive', 'Incident response and case management', 'https://github.com/TheHive-Project/TheHive'],
+        ['Cortex', 'Observable analysis and response automation', 'https://github.com/TheHive-Project/Cortex'],
         ['MISP', 'Threat-intelligence sharing', 'https://github.com/MISP/MISP'],
         ['OpenCTI', 'Threat-intelligence management', 'https://github.com/OpenCTI-Platform/opencti'],
         ['Suricata', 'Network threat detection', 'https://github.com/OISF/suricata'],
         ['Zeek', 'Network security monitoring', 'https://github.com/zeek/zeek'],
         ['YARA', 'Rule-based file classification', 'https://github.com/VirusTotal/yara'],
-        ['OWASP ZAP', 'Authorized web-application testing', 'https://github.com/zaproxy/zaproxy']
+        ['OWASP ZAP', 'Authorized web-application testing', 'https://github.com/zaproxy/zaproxy'],
+        ['Trivy', 'Container and software supply-chain scanning', 'https://github.com/aquasecurity/trivy'],
+        ['DefectDojo', 'Vulnerability findings and remediation tracking', 'https://github.com/DefectDojo/django-DefectDojo'],
+        ['Grafana', 'Observability dashboards', 'https://github.com/grafana/grafana'],
+        ['Prometheus', 'Metrics collection and alerting', 'https://github.com/prometheus/prometheus'],
+        ['Vault', 'Secrets management', 'https://github.com/hashicorp/vault'],
+        ['Velociraptor', 'Endpoint investigation and response', 'https://github.com/Velocidex/velociraptor']
       ];
       const intelligenceSources = [
         ['URLhaus', 'Malware-distribution URLs', 'https://urlhaus.abuse.ch/api/'],
@@ -1084,6 +1111,42 @@
         ['14', 'Organization Management', 'Tenant isolation, roles, MFA/SSO, policy management, and audit trails.'],
         ['15', 'AI Model Operations', 'Versioned models, leakage-resistant evaluation, drift monitoring, and controlled releases.']
       ];
+      const advancedModules = [
+        'Continuous Threat Exposure Management (CTEM)',
+        'External Attack Surface Management (EASM)',
+        'AI Security & LLM Protection',
+        'Identity Threat Detection & Response (ITDR)',
+        'API Security Center',
+        'Cloud Security Posture Management',
+        'Email Security Gateway',
+        'Endpoint Detection & Response (EDR)',
+        'Security Orchestration & Response (SOAR)',
+        'Data Loss Prevention (DLP)',
+        'Digital Risk Protection',
+        'Cyber Deception & Honeypots',
+        'Attack Path Analysis',
+        'Breach & Attack Simulation',
+        'Supply Chain Security',
+        'IoT & OT Security',
+        'Vulnerability Intelligence',
+        'Security Compliance Center',
+        'Cyber Risk Quantification',
+        'Cybersecurity Knowledge & Training'
+      ];
+      const agentRoles = [
+        'Cyber Orchestrator', 'URL Intelligence', 'Phishing Hunter', 'Malware Analyst',
+        'Network Analyst', 'Identity Guardian', 'Cloud Guardian', 'API Guardian',
+        'Vulnerability Analyst', 'Threat Hunter', 'Incident Commander',
+        'Compliance Analyst', 'AI Security Guardian', 'Report Generator'
+      ];
+      const moduleLifecycle = [
+        ['Planned', 'Designed; no connected workflow.'],
+        ['In Development', 'Implementation underway; not ready for operational use.'],
+        ['Connected', 'Dependencies configured; health and workflow verification still required.'],
+        ['Operational', 'Only after dependency health checks and required end-to-end workflows pass.'],
+        ['Degraded', 'Partially available; affected capabilities and impact must be shown.'],
+        ['Offline', 'Unavailable; never display successful or stale data as live.']
+      ];
       const modelReferences = [
         ['FastAPI', 'Python API and inference service', 'https://github.com/fastapi/fastapi'],
         ['LightGBM', 'Gradient-boosted feature baseline', 'https://github.com/microsoft/LightGBM'],
@@ -1093,12 +1156,14 @@
         ['LangGraph', 'Optional controlled investigation workflow', 'https://github.com/langchain-ai/langgraph']
       ];
       const phases = [
-        ['01', 'Secure foundation', 'Refactor the prototype into maintainable React components; threat-model the app; define ASVS verification, privacy and retention, accessibility, CI security checks, and release evidence.'],
-        ['02', 'API, identity, and records', 'Deploy FastAPI, PostgreSQL, Redis, OIDC/MFA, organization-level authorization, rate limits, OpenAPI contracts, and audit events on separately secured hosting.'],
-        ['03', 'Threat-intelligence ingestion', 'Review provider terms and quotas; implement scheduled ingestion, normalization, deduplication, source attribution, expiry, health monitoring, and STIX/TAXII exchange.'],
-        ['04', 'Validated URL analysis', 'Establish a leakage-resistant dataset and baselines; evaluate five classes, calibration, uncertainty, unseen-domain performance, explanations, and bounded enrichment.'],
-        ['05', 'Analyst workflows and protection', 'Persist cases and evidence; add human approvals, monitoring-only rollout, allowlists, expiration, signed distribution, rollback, and authorized integrations.'],
-        ['06', 'Enterprise assurance', 'Test restore, accessibility, performance, privacy, security, and resilience; publish actual control evidence and limitations before production claims.']
+        ['00', 'Critical prerequisites', 'Keep the canonical five-class IDs and colors consistent; audit all source mappings; remove fabricated confidence/results; implement tests and API/DB contracts. Keep local-only behavior labeled until verified services exist.'],
+        ['01', 'URL Protection Center', 'Connect an authenticated inference API; implement single/bulk scans, uncertainty, PostgreSQL history, real-record statistics, safe enrichment workers, feedback, and CSV/JSON/PDF reports.'],
+        ['02', 'Threat intelligence', 'Start with URLhaus, PhishTank, OpenPhish, and ThreatFox; normalize and attribute indicators, preserve raw feeds, sync incrementally, deduplicate, expire, monitor health, then add sources by terms and need.'],
+        ['03', 'Detection suite', 'Evaluate URLGuard, LightURL, and stacked baselines with leakage-resistant splits; calibrate, explain, monitor drift, and optimize CPU inference only after metrics support use.'],
+        ['04', 'CyberAI analyst', 'Build a controlled evidence workflow with citations, tool allowlists, prompt-injection safeguards, structured reports, conflict handling, and human approval.'],
+        ['05', 'Protection integrations', 'Begin monitoring-only; add DNS RPZ, Suricata, gateways, and browser protection behind reviewed policy, approvals, expiry, audit, and rollback.'],
+        ['06', 'Enterprise operations', 'Add tenant boundaries, incident management, selected SIEM/SOAR tools, model operations, compliance evidence, observability, backups, and tested disaster recovery.'],
+        ['07', 'Advanced differentiators', 'Prioritize CTEM and exposure workflows, a provenance-aware threat graph, Amharic, and Ethiopian CTI sharing; expand only after operational and governance readiness.']
       ];
       return `
         <section class="space-y-5">
@@ -1147,6 +1212,25 @@
             </div>
           </section>
 
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Canonical classification contract</p>
+            <h3 class="mt-1 text-lg font-bold text-white">One five-class mapping · IDs and colors are fixed</h3>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">This repository's current frontend uses local JavaScript rules, not a trained classifier. The mapping below is now centralized in the live app source; backend schemas, migrations, exports, charts, and model outputs must adopt the same contract when those services are implemented.</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-4">
+              ${THREAT_CLASSES.map(threatClass => `<div class="bg-[#020617] border border-slate-800 rounded-xl p-3"><span class="inline-flex items-center gap-2 text-xs font-bold" style="color:${threatClass.color}"><span class="w-2.5 h-2.5 rounded-full" style="background:${threatClass.color}"></span>${threatClass.id} · ${threatClass.label}</span><code class="block mt-2 text-[10px] font-mono text-slate-400">${threatClass.color}</code></div>`).join('')}
+            </div>
+            <p class="mt-3 text-[10px] text-amber-300"><strong>${UNKNOWN_VERDICT}</strong> is a separate abstention/review outcome, not class 5. Risk/severity, class prediction, and calibrated probability are distinct fields; none should be invented from the others.</p>
+          </section>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Operational truth</p>
+            <h3 class="mt-1 text-lg font-bold text-white">Lifecycle states require evidence</h3>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Do not remove the scanner's preview/not-applied warning or show connected status until real inference, persistence, authorization, and protection workflows are actually available and verified.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-4">
+              ${moduleLifecycle.map(([state, description]) => `<div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="text-xs font-bold ${state === 'Operational' ? 'text-emerald-300' : state === 'Degraded' || state === 'Offline' ? 'text-amber-300' : 'text-cyan-300'}">${state}</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">${description}</p></div>`).join('')}
+            </div>
+          </section>
+
           <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
               <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">URL analysis design</p>
@@ -1160,17 +1244,19 @@
             <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
               <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">AI detection and model quality</p>
               <h3 class="mt-1 text-lg font-bold text-white">Research candidates—not claimed performance</h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Compare a lexical/metadata gradient-boosting baseline with lightweight character CNN and compact Transformer models. Consider gated ensemble fusion only after leakage-resistant evaluation; do not ship illustrative weights or unvalidated probabilities.</p>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Research EthiO-URLGuard (character embeddings, multi-scale depthwise CNN, compact sequence encoder, Tiny Transformer, metadata branch, adaptive gated fusion); EthiO-LightURL (small CNN plus BiGRU/temporal convolution); and EthiO-Stack (LightGBM, XGBoost, CatBoost, character n-gram logistic regression, and random-forest baselines). Compare against simpler models; none exists as a validated production model here.</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 text-[10px]">
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Proposed labels and severity</h4><p class="mt-1 leading-relaxed text-slate-400">Safe / Benign (informational) · Phishing (high/critical) · Malware (critical) · Spam (medium) · Defacement (high). Add <strong class="text-amber-300">Unknown / Needs Investigation</strong> outside the classifier when evidence is weak, conflicting, or out of distribution. Severity is a policy mapping to validate, not a model score.</p></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Validate before use</h4><p class="mt-1 leading-relaxed text-slate-400">Split by registered domain and time; deduplicate exact/canonical URLs; audit template leakage; report per-class precision/recall, macro-F1, PR-AUC, MCC, calibration, false-positive rate, latency, and unseen-domain results.</p></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Training and runtime controls</h4><p class="mt-1 leading-relaxed text-slate-400">Evaluate class-weighting/focal loss, label smoothing, temperature calibration, OOD detection, drift and adversarial robustness; test ONNX INT8 only against a measured CPU baseline. Possible 45/30/25 neural/GBDT/reputation fusion weights are an experiment to learn on leakage-free data—not validated values or advertised performance.</p></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Explain and monitor</h4><p class="mt-1 leading-relaxed text-slate-400">Version datasets/models; calibrate probabilities; monitor drift and out-of-distribution inputs; use feature explanations where supported. Do not infer safety from HTTPS or model confidence alone.</p></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">CyberAI analyst</h4><p class="mt-1 leading-relaxed text-slate-400">An optional LLM can summarize verified evidence and draft reports. Restrict its tools, treat submitted content as untrusted, log actions, and require authorized human approval for blocking.</p></div>
-                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Separate risk from probability</h4><p class="mt-1 leading-relaxed text-slate-400">A future explainable policy score can combine independent evidence; it must not masquerade as calibrated model probability. Candidate bands (0–19 low, 20–39 guarded, 40–69 suspicious, 70–89 high, 90–100 critical) require empirical calibration and policy approval; missing signals never count as safe.</p></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="font-bold text-white">Separate risk from probability</h4><p class="mt-1 leading-relaxed text-slate-400">A future explainable policy score can combine independent evidence; it must not masquerade as calibrated model probability. Candidate evidence weights (TI 30%, AI 25%, domain/DNS 15%, lexical 10%, TLS/HTTP 10%, behavior 10%) and bands (0–19 low, 20–39 guarded, 40–69 suspicious, 70–89 high, 90–100 critical) are unvalidated proposals requiring empirical calibration and policy approval. Missing signals never count as safe.</p></div>
               </div>
               <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
                 ${modelReferences.map(([name, purpose, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="bg-[#020617] border border-slate-800 rounded-lg p-3 hover:border-cyan-500/40"><span class="block text-[10px] font-bold text-slate-200">${name} ↗</span><span class="block mt-1 text-[9px] text-slate-500">${purpose}</span></a>`).join('')}
               </div>
+              <p class="mt-3 text-[10px] leading-relaxed text-slate-500">A four-core CPU is suitable for development and lightweight tests, not co-located heavy inference, sandbox crawling, and a large LLM. Keep model workers isolated; consider a small quantized assistant or separately hosted reasoning only after privacy, cost, and latency review.</p>
             </article>
           </section>
 
@@ -1196,9 +1282,10 @@
   "verification_status": "example",
   "active_status": false,
   "tags": ["illustrative"],
-  "reference": "source-record-reference"
+  "reference": "source-record-reference",
+  "fingerprint_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
 }</pre><p class="mt-2 text-[9px] text-amber-300">Schema illustration only; this is not a real indicator or feed record.</p></div>
-              <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="text-[11px] font-bold text-white">Ingestion safeguards</h4><ul class="mt-2 space-y-1 text-[10px] leading-relaxed text-slate-400"><li>Normalize and deduplicate, preserving source and raw-record provenance.</li><li>Store first/last-seen, verification, confidence, expiry, and integrity fingerprints.</li><li>Schedule updates according to provider quotas; alert on stale feeds and failed syncs.</li><li>Keep raw source data distinct from normalized indicators; do not assume every IoC is blockable.</li><li>Use STIX/TAXII where supported; record terms, retention, and sharing restrictions.</li></ul></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><h4 class="text-[11px] font-bold text-white">Ingestion safeguards</h4><ul class="mt-2 space-y-1 text-[10px] leading-relaxed text-slate-400"><li>Normalize and deduplicate, preserving source and raw-record provenance.</li><li>Store first/last-seen, verification, confidence, expiry, and SHA-256 fingerprints of canonical records.</li><li>Target configurable 5–15 minute sync only where source quotas and terms permit; alert on stale feeds and failed syncs.</li><li>Keep raw source data distinct from normalized indicators; sample intel and hashes are not automatically blockable URLs.</li><li>Use STIX/TAXII where supported; record terms, retention, and sharing restrictions.</li></ul></div>
             </div>
           </details>
 
@@ -1230,11 +1317,58 @@
 
           <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Roadmap expansion</p>
+              <h3 class="mt-1 text-lg font-bold text-white">20 advanced modules · capability follows demand</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Potential later areas, not committed releases. Prioritize CTEM as a continuous discover → prioritize → validate → remediate loop when asset ownership, authorization, and remediation workflows are in place.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+                ${advancedModules.map((name, index) => `<div class="bg-[#020617] border border-slate-800 rounded-lg p-2.5 text-[10px] text-slate-300"><span class="font-mono text-cyan-300">${String(index + 1).padStart(2, '0')}</span> · ${name}${index === 0 ? '<span class="ml-1 text-amber-300">Priority</span>' : ''}</div>`).join('')}
+              </div>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Agentic cyber defense</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Specialized assistants, bounded authority</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Potential agent roles are separate least-privilege workflows, not autonomous administrators. Use verified TI retrieval, provenance-backed graph relationships, structured tools, evidence citations, case-memory retention controls, conflict detection, continuous benchmarks, and explicit human approval for consequential actions.</p>
+              <div class="flex flex-wrap gap-1.5 mt-4">
+                ${agentRoles.map(name => `<span class="px-2 py-1 rounded-full bg-[#020617] border border-slate-700 text-[9px] text-slate-300">${name}</span>`).join('')}
+              </div>
+              <div class="mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] leading-relaxed text-amber-200">Treat URLs, fetched content, and feed records as untrusted input. Defend against prompt injection; do not grant agents firewall or account-change authority. Hosted reasoning models are optional, require privacy review, and are not assumed available on the current CPU host.</div>
+            </article>
+          </section>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Threat knowledge graph</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Correlate indicators with provenance</h3>
+              <p class="mt-2 text-[11px] leading-relaxed text-slate-400">Future graph relationships may connect URL → domain → IP → ASN, domain → certificate, URL → campaign, hash → malware family, indicator → actor, and campaign → ATT&amp;CK technique. Mark source-verified edges separately from inferred associations, with confidence, timestamps, and lineage. Evaluate Neo4j, Memgraph, or OpenSearch graph features only when use cases justify them.</p>
+            </article>
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Ethiopian context</p>
+              <h3 class="mt-1 text-lg font-bold text-white">Local trust, language, and sharing</h3>
+              <p class="mt-2 text-[11px] leading-relaxed text-slate-400">Plan Amharic explanations, Ethiopian institutional-domain protection, configurable local resolver and network policies, institution-owned allowlists, and privacy-respecting Ethiopian CTI sharing. International reputation services may have incomplete local coverage; expose source, freshness, and uncertainty rather than imply comprehensive visibility.</p>
+              <p class="mt-3 text-[10px] text-slate-500">Potential additional capabilities: email and attachment analysis, QR phishing, brand and typosquatting monitoring, newly registered domains, DNS tunneling, certificate transparency, campaign correlation, awareness training, SIEM and vulnerability/configuration integrations, and public/private sharing communities.</p>
+            </article>
+          </section>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Measurable release gates</p>
+            <h3 class="mt-1 text-lg font-bold text-white">Targets to measure—not current service claims</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-4">
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Performance objectives</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">p95 &lt; 500 ms cached reputation checks; lightweight model p95 &lt; 100 ms on specified hardware; target 99.9% availability only with an agreed SLO, monitoring, and measured operating history.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Security and data guarantees</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">100% of protected routes authenticated; all imported indicators source-attributed; all administrative/block actions actor-attributed and audited; successful encrypted backup restoration demonstrated.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Detection quality</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Report per-class recall, macro-F1, FPR/FNR, PR-AUC, MCC, calibration, unseen-domain evaluation, and inference latency. Never report accuracy alone or fabricated model results.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Operational KPIs</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Measure MTTD, MTTR, feed freshness, IOC correlation coverage, verified threats blocked, investigation time, exposure remediation rate, and report evidence coverage from real records.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4 md:col-span-2"><h4 class="text-xs font-bold text-white">Production acceptance gate</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Verify canonical class mapping end-to-end; real inference API; PostgreSQL persistence and real history/statistics; authentication and authorization; tested admin actions; accessible API docs; observable loading/error states; security and accessibility checks; production build; and the deployed public URL. Current static Pages app does not satisfy this gate.</p></div>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
               <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Target architecture</p><h3 class="mt-1 text-lg font-bold text-white">Keep services focused and independently secured</h3>
               <div class="mt-4 space-y-2 text-[11px]">
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Web client</strong><span class="text-slate-400"> · Existing React, Vite, TypeScript, Tailwind and PWA; static delivery on GitHub Pages.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Edge and identity</strong><span class="text-slate-400"> · API gateway/WAF, OIDC, MFA, RBAC/ABAC, rate limits, and authenticated protected routes.</span></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Primary API</strong><span class="text-slate-400"> · FastAPI for inference, threat data, and platform APIs. Add Laravel only if a separate PHP institutional application is needed—not as a duplicate backend.</span></div>
-                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Detection services</strong><span class="text-slate-400"> · Existing Python service is a starting point, not yet a production ML engine. Isolate inference, enrichment, and sandbox workers.</span></div>
+                <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Separated services</strong><span class="text-slate-400"> · AI inference, CTI ingestion, scan orchestration, isolated inspection workers, response policy, analyst assistant, and telemetry.</span></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Data and identity</strong><span class="text-slate-400"> · PostgreSQL, Redis queues, and Keycloak or equivalent SSO/MFA; deploy outside Pages.</span></div>
                 <div class="bg-[#020617] border border-slate-800 rounded-lg p-3"><strong class="text-white">Search and operations</strong><span class="text-slate-400"> · Add OpenSearch only when search volume needs it; Docker, OpenAPI, monitored services, backup/restore drills, and security checks in CI.</span></div>
               </div>
@@ -1251,11 +1385,23 @@
           </section>
 
           <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Product experience and governance</p>
+            <h3 class="mt-1 text-lg font-bold text-white">Separate public education from authenticated operations</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4">
+              <article class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Public trust</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Public service overview, educational resources, developer/API documentation, privacy, responsible disclosure, and verified status. Do not expose private indicators, internal network details, or SOC logs.</p></article>
+              <article class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Analyst workspace</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Authenticated SOC, triage, global indicator search, investigations, evidence, and severity-prioritized notifications.</p></article>
+              <article class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Admin and executive views</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Separate least-privilege organization administration from executive reports; make dashboard statistics from real, authorized records.</p></article>
+              <article class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Inclusive interaction</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Target WCAG 2.2 AA, keyboard access, persisted light/dark theme, English/Amharic, responsive visualizations, and tested exports.</p></article>
+            </div>
+            <p class="mt-3 text-[10px] leading-relaxed text-slate-500">Later UX candidates: command palette, global URL/domain/IP/IOC/incident/asset search, context-aware assistant, customizable dashboards, and filterable real-time charts. No current live global search, notification center, or backend role authorization is claimed.</p>
+          </section>
+
+          <section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
             <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Platform principles</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-3">
-              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Privacy by design</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Minimize collected data; document purpose, retention, access, and deletion.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Privacy and Zero Trust</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Minimize and retain data deliberately; isolate tenants; MFA privileged access; protect secrets, transit/rest data, and tamper-evident audit records.</p></div>
               <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Role-aware access</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Plan organization isolation, least privilege, MFA, secure sessions, and audit trails.</p></div>
-              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Accessible by default</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Target WCAG 2.2 AA, responsive layouts, keyboard use, and English/Amharic support.</p></div>
+              <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Resilience and delivery</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Plan encrypted backups and restore drills, documented RPO/RTO, signed builds, SBOM, dependency/SAST/DAST checks, and incident response.</p></div>
               <div class="bg-[#020617] border border-slate-800 rounded-xl p-4"><h4 class="text-xs font-bold text-white">Honest evidence</h4><p class="mt-1 text-[10px] leading-relaxed text-slate-400">Label sample data; publish tested capability, limitations, and verified service status.</p></div>
             </div>
           </section>
@@ -1286,9 +1432,9 @@
     }
 
     function setAdminLabel(lbl) { appState.adminFilterLabel = lbl; appState.subItem = lbl; document.getElementById('breadcrumbSub').textContent = lbl; renderSidebar(document.getElementById('sidebarSearch').value); renderWorkspace(); }
-    function addLabeledRecord() { const target = (document.getElementById('adminTargetInput')?.value || '').trim(); const label = document.getElementById('adminLabelSelect')?.value || appState.adminFilterLabel; if (!target) return showToast('Enter a URL, domain, or IOC first.'); appState.labeledRecords.unshift({ id: 'LBL-' + Math.floor(200 + Math.random() * 799), target, label, confidence: '95.0%', source: 'Admin Manual', verified: true }); appState.adminFilterLabel = label; renderWorkspace(); showToast(`Added record under ${label}`); }
+    function addLabeledRecord() { const target = (document.getElementById('adminTargetInput')?.value || '').trim(); const label = document.getElementById('adminLabelSelect')?.value || appState.adminFilterLabel; if (!target) return showToast('Enter a URL, domain, or IOC first.'); appState.labeledRecords.unshift({ id: 'LBL-' + Math.floor(200 + Math.random() * 799), target, label, source: 'Manual local label · unverified' }); appState.adminFilterLabel = label; renderWorkspace(); showToast(`Saved local label (${label})`); }
     function relabelRecord(id, newLabel) { const rec = appState.labeledRecords.find(r => r.id === id); if (rec) { rec.label = newLabel; appState.adminFilterLabel = newLabel; renderWorkspace(); showToast(`Re-labeled ${id} to ${newLabel}`); } }
-    function promoteScanToAdmin() { const scan = appState.lastScan; if (!scan) return; const mapped = ADMIN_LABELS.includes(scan.canonical) ? scan.canonical : 'Malware'; appState.labeledRecords.unshift({ id: 'LBL-' + Math.floor(200 + Math.random() * 799), target: scan.url, label: mapped, confidence: `${Math.min(99, Math.max(75, scan.risk))}%`, source: 'Scanner v5.0', verified: true }); showToast(`Saved to Administration (${mapped})`); }
+    function promoteScanToAdmin() { const scan = appState.lastScan; if (!scan) return; const mapped = scan.canonical; if (!ADMIN_LABELS.includes(mapped)) return showToast('Cannot save an unrecognized local class.'); appState.labeledRecords.unshift({ id: 'LBL-' + Math.floor(200 + Math.random() * 799), target: scan.url, label: mapped, source: 'Local heuristic suggestion · unverified' }); showToast(`Saved unverified local label (${mapped})`); }
     function runDetectionTool(toolName) { const val = document.getElementById('toolInput')?.value || ''; const info = inferOriginAndIntel(val, /^\d/.test(val), val.includes('ethiotelecom') || val.includes('inu.edu.et')); document.getElementById('toolResultBox').textContent = `[${toolName}] Target: ${val}\nOrigin: ${info.region} (${info.country}) | ASN: ${info.asn} | IP: ${info.resolverIp} | TLS: ${info.tls} | Entropy: ${shannonEntropy(val)} bits/ch`; }
     function switchIdsTab(tab) { appState.activeIdsTab = tab; renderWorkspace(); }
     function copyActiveIdsRule() {
